@@ -43,7 +43,7 @@ export class Room {
   hostId = '';
   players = new Map<string, Player>();
   phase: Phase = 'lobby';
-  settings: Settings = { mode: 'classic', decks: DECKS.map((d) => d.id), rounds: 7, turns: 3 };
+  settings: Settings = { mode: 'friends', decks: DECKS.map((d) => d.id), rounds: 7, turns: 3 };
   /** friends mode: host rotation, fixed when the game starts */
   order: string[] = [];
   subjectId?: string;

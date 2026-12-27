@@ -52,7 +52,7 @@ async function main() {
   for (const b of rest) assert((await emit(b, 'join', { code, name: b.name, playerId: b.id })).ok, `${b.name} joined`);
   const notHost = await emit(rest[0], 'start');
   assert(!notHost.ok, 'non-host cannot start');
-  assert((await emit(host, 'settings', { rounds: ROUNDS })).ok, `host set ${ROUNDS} rounds`);
+  assert((await emit(host, 'settings', { mode: 'classic', rounds: ROUNDS })).ok, `host chose classic mode, ${ROUNDS} rounds`);
   assert((await emit(host, 'start')).ok, 'game started');
 
   for (let round = 1; round <= ROUNDS; round++) {
