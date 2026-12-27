@@ -242,3 +242,26 @@ body.is-round-host .card { border-color: rgba(255, 216, 77, 0.45); }
 .logo img { height: 48px; width: auto; display: block; filter: drop-shadow(0 2px 0 rgba(90, 20, 52, 0.35)); }
 h1.logo-big { margin: 28px 0 4px; text-align: center; line-height: 0; transform: none; text-shadow: none; }
 h1.logo-big img { width: min(82%, 380px); height: auto; filter: drop-shadow(0 4px 0 rgba(90, 20, 52, 0.35)); }
+
+/* sound + reactions */
+.pill.mute { border: 0; box-shadow: none; padding: 6px 10px; font-size: 14px; color: var(--text); background: var(--card-strong); }
+.urgent { color: #fff; font-weight: 900; animation: pulse 0.5s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.25); } }
+.reveal-item { position: relative; }
+.reactions { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; position: relative; }
+.react {
+  font-size: 18px; padding: 4px 9px; border-radius: 99px; box-shadow: none; font-weight: 800;
+  background: rgba(255, 255, 255, 0.16); color: var(--text); display: inline-flex; align-items: center; gap: 4px;
+  border: 2px solid transparent;
+}
+.react span { font-size: 13px; }
+.react.has { background: rgba(255, 255, 255, 0.28); }
+.react.on { border-color: #fff; background: rgba(255, 255, 255, 0.38); }
+.react:disabled { opacity: 0.55; }
+.react:not(:disabled):active { transform: scale(1.2); }
+.float-emoji { position: absolute; bottom: 10px; font-size: 30px; pointer-events: none; animation: floatUp 1.4s ease-out forwards; }
+@keyframes floatUp {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  15% { opacity: 1; transform: translateY(-10px) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-90px) scale(1); }
+}

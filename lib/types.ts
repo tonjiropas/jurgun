@@ -33,6 +33,7 @@ export interface RevealOption {
   isBot?: boolean;
   authors: string[];
   voters: string[];
+  reactions: { emoji: string; count: number; mine: boolean }[];
 }
 
 export interface Settings {

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import QRCode from 'qrcode';
-import type { Ack, ClientState, PublicPlayer } from '@/lib/types';
+import type { Ack, ClientState, PublicPlayer, RevealOption } from '@/lib/types';
+import { isMuted, setMuted, sfx } from './sound';
 
 const STORE = 'jurgun.session';
 
@@ -219,6 +220,7 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
         <div className="row">
           {state.phase !== 'lobby' && <span className="pill">รอบ {state.round}/{state.totalRounds}</span>}
           <span className="pill">{state.code}</span>
+          <MuteButton />
         </div>
       </div>
       {!connected && <div className="error">การเชื่อมต่อหลุด กำลังเชื่อมต่อใหม่…</div>}
@@ -256,6 +258,24 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
   );
 }
 
+function MuteButton() {
+  const [muted, setM] = useState(false);
+  useEffect(() => setM(isMuted()), []);
+  return (
+    <button
+      className="pill mute"
+      aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+      onClick={() => {
+        setMuted(!muted);
+        setM(!muted);
+        if (muted) setTimeout(() => sfx.pop(), 50);
+      }}
+    >
+      {muted ? '🔇' : '🔊'}
+    </button>
+  );
+}
+
 function confirmLeave(onLeave: () => void) {
   if (window.confirm('ออกจากเกมนี้ไหม? คะแนนของคุณจะหายไป')) onLeave();
 }
@@ -276,11 +296,21 @@ function useCountdown(deadline: number | null) {
 
 function Timer({ deadline, total }: { deadline: number | null; total: number }) {
   const left = useCountdown(deadline);
+  const sec = Math.ceil(left / 1000);
+  const lastSec = useRef<number | null>(null);
+  useEffect(() => {
+    if (!deadline) return;
+    if (lastSec.current !== null && sec !== lastSec.current) {
+      if (sec === 0) sfx.timeUp();
+      else if (sec <= 10) sfx.tick(sec <= 3);
+    }
+    lastSec.current = sec;
+  }, [sec, deadline]);
   if (!deadline) return null;
   return (
     <div className="row">
       <div className="timer grow"><div style={{ width: `${(left / total) * 100}%` }} /></div>
-      <span className="small muted" style={{ width: 44, textAlign: 'right' }}>{Math.ceil(left / 1000)} วิ</span>
+      <span className={`small ${sec <= 10 ? 'urgent' : 'muted'}`} style={{ width: 44, textAlign: 'right' }}>{sec} วิ</span>
     </div>
   );
 }
@@ -560,6 +590,19 @@ function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<s
   const items = state.reveal ?? [];
   const stepDelay = 0.9;
 
+  // play a sound as each answer pops in, then the personal result
+  useEffect(() => {
+    const timers = items.map((r, i) => setTimeout(() => (r.isTruth ? sfx.revealTruth() : sfx.revealFake()), i * stepDelay * 1000 + 150));
+    timers.push(
+      setTimeout(() => {
+        if (isSubject || iMatched || gotIt) sfx.win();
+        else if (fooledBy) sfx.lose();
+      }, items.length * stepDelay * 1000 + 300),
+    );
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.round]);
+
   return (
     <>
       <div className="card"><Prompt state={state} /></div>
@@ -567,6 +610,7 @@ function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<s
         {items.map((r, i) => (
           <div key={r.id} className={`reveal-item ${r.isTruth ? 'truth' : ''}`} style={{ animationDelay: `${i * stepDelay}s` }}>
             <div className="answer">{r.text}</div>
+            <Reactions option={r} send={send} canReact={!(r.authors.includes(state.you) || (r.isTruth && isSubject))} />
             <div className="meta">
               {r.isTruth ? <span className="tag truth">{friends ? `คำตอบจริงของ ${names([state.subjectId ?? ''])}` : 'คำตอบจริง'}</span> : <span className="tag lie">หลอกโดย {names(r.authors) || '?'}</span>}
               {r.voters.length > 0 ? <span>คนที่เลือก: {names(r.voters)}</span> : <span>ไม่มีใครเลือก</span>}
@@ -596,6 +640,46 @@ function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<s
         <p className="center muted small">รอหัวห้องไปต่อ…</p>
       )}
     </>
+  );
+}
+
+function Reactions({ option, send, canReact }: { option: RevealOption; send: Send; canReact: boolean }) {
+  const [floats, setFloats] = useState<{ id: number; emoji: string; x: number }[]>([]);
+  const prev = useRef<Record<string, number> | null>(null);
+
+  // float an emoji up whenever its count goes up (from anyone)
+  useEffect(() => {
+    const now = Object.fromEntries(option.reactions.map((r) => [r.emoji, r.count]));
+    if (prev.current) {
+      for (const r of option.reactions) {
+        if (r.count > (prev.current[r.emoji] ?? 0)) {
+          const id = Math.random();
+          setFloats((f) => [...f, { id, emoji: r.emoji, x: 10 + Math.random() * 80 }]);
+          setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400);
+          sfx.pop();
+        }
+      }
+    }
+    prev.current = now;
+  }, [option.reactions]);
+
+  return (
+    <div className="reactions">
+      {option.reactions.map((r) => (
+        <button
+          key={r.emoji}
+          className={`react ${r.mine ? 'on' : ''} ${r.count ? 'has' : ''}`}
+          disabled={!canReact}
+          onClick={() => send('react', { optionId: option.id, emoji: r.emoji })}
+        >
+          {r.emoji}
+          {r.count > 0 && <span>{r.count}</span>}
+        </button>
+      ))}
+      {floats.map((f) => (
+        <span key={f.id} className="float-emoji" style={{ left: `${f.x}%` }}>{f.emoji}</span>
+      ))}
+    </div>
   );
 }
 

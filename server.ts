@@ -80,6 +80,9 @@ async function main() {
     socket.on('advance', (_p, ack) => withRoom((r, id) => r.advance(id))(_p, ack));
     socket.on('answer', (p: { text?: string }, ack) => withRoom((r, id) => r.submitAnswer(id, p?.text ?? ''))(p, ack));
     socket.on('vote', (p: { optionId?: string }, ack) => withRoom((r, id) => r.vote(id, String(p?.optionId ?? '')))(p, ack));
+    socket.on('react', (p: { optionId?: string; emoji?: string }, ack) =>
+      withRoom((r, id) => r.react(id, String(p?.optionId ?? ''), String(p?.emoji ?? '')))(p, ack),
+    );
     socket.on('kick', (p: { playerId?: string }, ack) => withRoom((r, id) => r.kick(id, String(p?.playerId ?? '')))(p, ack));
 
     socket.on('leave', (_p, ack) => {

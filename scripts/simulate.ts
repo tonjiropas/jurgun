@@ -87,6 +87,18 @@ async function main() {
       else for (const a of o.authors) expected[a] = (expected[a] ?? 0) + 500;
     }
     assert(JSON.stringify(Object.entries(expected).sort()) === JSON.stringify(Object.entries(r.gained!).sort()), 'points match the votes');
+    if (round === 1) {
+      const bo = rest[0];
+      const own = r.reveal!.find((o) => o.authors.includes(bo.id))!;
+      const other = r.reveal!.find((o) => !o.authors.includes(bo.id))!;
+      assert(!(await emit(bo, 'react', { optionId: own.id, emoji: '😂' })).ok, 'cannot react to own answer');
+      assert((await emit(bo, 'react', { optionId: other.id, emoji: '😂' })).ok, 'Bo reacted 😂');
+      const seen = await waitFor(host, (s) => s.reveal!.find((o) => o.id === other.id)!.reactions.find((x) => x.emoji === '😂')!.count === 1);
+      assert(seen, 'host sees the reaction count');
+      assert((await emit(bo, 'react', { optionId: other.id, emoji: '😂' })).ok, 'Bo toggled it off');
+      await waitFor(host, (s) => s.reveal!.find((o) => o.id === other.id)!.reactions.find((x) => x.emoji === '😂')!.count === 0);
+      assert(!(await emit(bo, 'react', { optionId: other.id, emoji: '💩' })).ok, 'unknown emoji rejected');
+    }
     assert((await emit(host, 'advance')).ok, 'host advanced past reveal');
     await waitFor(host, (s) => s.phase === (round === ROUNDS ? 'final' : 'scores'));
     if (round < ROUNDS) assert((await emit(host, 'advance')).ok, 'host started next question');

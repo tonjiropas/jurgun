@@ -9,6 +9,7 @@ export const POINTS_FOOL = 500;
 export const MAX_PLAYERS = 12;
 export const MIN_PLAYERS = 2;
 export const BOT_ID = 'bot';
+export const REACTIONS = ['😂', '🤯', '👏', '🙈', '🔥'];
 
 const COLORS = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5', '#9bdeac', '#ffafcc', '#a0c4ff', '#e9c46a'];
 
@@ -47,6 +48,8 @@ export class Room {
   subjectId?: string;
   truth?: string;
   matched = new Set<string>();
+  /** optionId -> emoji -> player ids */
+  reactions = new Map<string, Map<string, Set<string>>>();
   round = 0;
   question?: Question;
   used = new Set<string>();
@@ -246,6 +249,7 @@ export class Room {
     this.subjectId = this.isFriends && this.order.length ? this.order[(this.round - 1) % this.order.length] : undefined;
     this.truth = undefined;
     this.matched.clear();
+    this.reactions.clear();
     this.answers.clear();
     this.votes.clear();
     this.options = [];
@@ -315,6 +319,25 @@ export class Room {
     if (opt.authors.includes(id)) return { ok: false, error: 'โหวตคำตอบของตัวเองไม่ได้นะ!' };
     this.votes.set(id, optionId);
     this.checkAllDone();
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Toggle an emoji on a revealed answer. */
+  react(id: string, optionId: string, emoji: string): Ack {
+    if (this.phase !== 'reveal') return { ok: false, error: 'กดอีโมจิได้ตอนเฉลยเท่านั้น' };
+    if (!this.players.has(id) || !REACTIONS.includes(emoji)) return { ok: false, error: 'กดไม่ได้' };
+    const opt = this.options.find((o) => o.id === optionId);
+    if (!opt) return { ok: false, error: 'ไม่มีคำตอบนี้' };
+    if (opt.authors.includes(id) || (opt.isTruth && id === this.subjectId)) {
+      return { ok: false, error: 'กดอีโมจิให้คำตอบของตัวเองไม่ได้นะ' };
+    }
+    let byEmoji = this.reactions.get(optionId);
+    if (!byEmoji) this.reactions.set(optionId, (byEmoji = new Map()));
+    let who = byEmoji.get(emoji);
+    if (!who) byEmoji.set(emoji, (who = new Set()));
+    if (who.has(id)) who.delete(id);
+    else who.add(id);
     this.changed();
     return { ok: true };
   }
@@ -405,6 +428,10 @@ export class Room {
         isBot: o.isBot,
         authors: o.authors,
         voters: voters(o.id),
+        reactions: REACTIONS.map((emoji) => {
+          const who = this.reactions.get(o.id)?.get(emoji);
+          return { emoji, count: who?.size ?? 0, mine: !!who?.has(you) };
+        }),
       }));
       // fakes first (most votes last for drama), truth at the very end
       reveal.sort((a, b) => Number(a.isTruth) - Number(b.isTruth) || a.voters.length - b.voters.length);
