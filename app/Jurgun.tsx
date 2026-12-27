@@ -320,6 +320,7 @@ function Prompt({ state }: { state: ClientState }) {
   const parts = (state.prompt ?? '').split('___');
   return (
     <div>
+      {state.pic && <div className="question-pic" aria-hidden="true">{state.pic}</div>}
       {state.deckName && <div className="deck-label">{state.deckName}</div>}
       {state.settings.mode === 'friends' && state.subjectId && (
         <div className="subject-line">Host ตานี้: <b className="name-tag" style={{ borderColor: subject?.color }}>{subject?.name ?? '?'}</b>{state.subjectId === state.you && ' (คุณ)'}</div>

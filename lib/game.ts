@@ -1,5 +1,6 @@
 import { DECKS, FRIEND_DECK, findDeckName, type Question } from './decks';
 import { cleanInput, normalize } from './text';
+import { PICS } from './pics';
 import type { Ack, ClientState, Phase, PublicPlayer, RevealOption, Settings } from './types';
 
 export const ANSWER_MS = 90_000;
@@ -411,6 +412,7 @@ export class Room {
     if (this.phase !== 'lobby' && this.question) {
       state.prompt = this.question.prompt;
       state.deckName = findDeckName(this.question.id);
+      state.pic = PICS[this.question.id];
       state.myAnswer = you === this.subjectId ? this.truth : this.answers.get(you);
     }
     if (this.phase === 'vote') {

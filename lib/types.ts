@@ -64,6 +64,8 @@ export interface ClientState {
   /** friends mode: players whose "fake" matched the host's answer exactly */
   matched?: string[];
   deckName?: string;
+  /** emoji picture for the question */
+  pic?: string;
   /** Milliseconds left in the current timed phase, measured when the state was sent. */
   timeLeft?: number;
   myAnswer?: string;

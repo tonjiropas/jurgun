@@ -30,7 +30,7 @@ html, body {
   margin: 0;
   min-height: 100%;
   color: var(--text);
-  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Sukhumvit Set', 'Noto Sans Thai', 'Leelawadee UI', 'Thonburi', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Sarabun', 'Sukhumvit Set', 'Noto Sans Thai', 'Leelawadee UI', 'Thonburi', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -265,3 +265,29 @@ h1.logo-big img { width: min(82%, 380px); height: auto; filter: drop-shadow(0 4p
   15% { opacity: 1; transform: translateY(-10px) scale(1.2); }
   100% { opacity: 0; transform: translateY(-90px) scale(1); }
 }
+
+.question-pic {
+  font-size: 54px; line-height: 1.15; text-align: center; letter-spacing: 6px;
+  padding: 10px 0 14px; margin: -4px -4px 10px;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.14);
+  animation: picIn 0.5s ease;
+}
+@keyframes picIn { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Larger, more readable type (Sarabun reads best at ~18pt for older players) */
+body { font-size: 18px; line-height: 1.5; }
+.small { font-size: 16px; }
+.prompt { font-size: 27px; line-height: 1.45; }
+h2 { font-size: 22px; }
+button { font-size: 19px; }
+input[type='text'] { font-size: 20px; }
+.option { font-size: 21px; }
+.reveal-item .answer { font-size: 22px; }
+.reveal-item .meta { font-size: 16px; }
+.tag { font-size: 14px; }
+.deck { font-size: 18px; }
+.deck .desc { font-size: 15px; }
+.player-chip { font-size: 17px; }
+.pill { font-size: 16px; }
+.deck-label { font-size: 14px; }
+.host-banner-sub { font-size: 16px; }
