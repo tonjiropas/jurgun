@@ -427,8 +427,8 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
       <div className="card">
         <h2>โหมดเกม</h2>
         <div className="mode-toggle">
-          <button className={state.settings.mode === 'classic' ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode: 'classic' })}>🎭 คลาสสิก</button>
           <button className={state.settings.mode === 'friends' ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode: 'friends' })}>🫶 รู้จักเพื่อน</button>
+          <button className={state.settings.mode === 'classic' ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode: 'classic' })}>🎭 คลาสสิก</button>
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>
           {state.settings.mode === 'classic'
