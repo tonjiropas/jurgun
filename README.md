@@ -2,7 +2,9 @@
 
 > หน้าจอและชุดคำถามทั้งหมดเป็นภาษาไทย (เวอร์ชันภาษาอังกฤษเดิมอยู่ที่ git tag `english-v1`)
 >
-> วิธีเล่น: `npm install && npm run build && npm start` แล้วเปิดที่อยู่ Wi-Fi ที่แสดงในเทอร์มินัลบนมือถือ กด "สร้างห้อง" แล้วให้เพื่อนสแกน QR โค้ด
+> **เล่นบน Mac (Wi-Fi เดียวกัน):** ติดตั้ง Node.js จาก https://nodejs.org ก่อน แล้วดับเบิลคลิก `เริ่มเกม.command` (ครั้งแรกถ้า Mac เตือน ให้คลิกขวา → Open) เกมจะเปิดในเบราว์เซอร์ กด "สร้างห้อง" แล้วให้เพื่อนสแกน QR โค้ด
+>
+> หรือใช้เทอร์มินัล: `npm install && npm run build && npm start`
 
 A real-time party bluffing game for phones. Everyone sees a weird-but-true
 question with a blank, secretly writes a believable fake answer, then votes on

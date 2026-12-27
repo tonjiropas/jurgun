@@ -363,9 +363,21 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const url = `${location.origin}/?room=${state.code}`;
-    setJoinUrl(url);
-    QRCode.toDataURL(url, { margin: 1, width: 296 }).then(setQr).catch(() => {});
+    const show = (origin: string) => {
+      const url = `${origin}/?room=${state.code}`;
+      setJoinUrl(url);
+      QRCode.toDataURL(url, { margin: 1, width: 296 }).then(setQr).catch(() => {});
+    };
+    const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname);
+    if (!local) return show(location.origin);
+    // host opened the game on the Mac itself: point phones at the Mac's Wi-Fi address instead
+    fetch('/lan-info')
+      .then((r) => r.json())
+      .then((info: { addresses: string[]; port: number }) => {
+        const ip = info.addresses.find((a) => /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(a)) ?? info.addresses[0];
+        show(ip ? `http://${ip}:${location.port || info.port}` : location.origin);
+      })
+      .catch(() => show(location.origin));
   }, [state.code]);
 
   const toggleDeck = (id: string) => {
