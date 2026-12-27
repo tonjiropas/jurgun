@@ -46,6 +46,17 @@ With the server running, `npm run simulate` plays a 3-round game with four bots
 and checks joining, duplicate-name rejection, host-only controls, answer
 merging, no voting for your own fake, scoring, and reconnecting.
 
+## โหมด "รู้จักเพื่อน" (Know your friends)
+
+Pick it in the lobby. Players take turns being the round's host, in join
+order, starting with the room creator: players × turns each (default 3), so
+4 players play 12 rounds. Each round shows "Host ตานี้: A" above a numbered
+question about A. A types their real answer, everyone else writes a fake that
+sounds like A, and a bot adds one more decoy from a list of common answers.
+A doesn't vote or score that round. Anyone who writes exactly A's answer gets
++1000 straight away. There are 50 questions. `npm run simulate:friends` plays
+a full 12-round game with bots.
+
 ## How it works
 
 | Piece | File |

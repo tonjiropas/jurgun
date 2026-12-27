@@ -1,3 +1,5 @@
+export type Mode = 'classic' | 'friends';
+
 export type Phase = 'lobby' | 'answer' | 'vote' | 'reveal' | 'scores' | 'final';
 
 export interface PublicPlayer {
@@ -28,13 +30,18 @@ export interface RevealOption {
   id: string;
   text: string;
   isTruth: boolean;
+  isBot?: boolean;
   authors: string[];
   voters: string[];
 }
 
 export interface Settings {
+  mode: Mode;
   decks: string[];
+  /** classic mode: number of questions */
   rounds: number;
+  /** friends mode: how many times each player is the round's host */
+  turns: number;
 }
 
 /** The personalised view of a room that the server sends to one player. */
@@ -49,6 +56,12 @@ export interface ClientState {
   round: number;
   totalRounds: number;
   prompt?: string;
+  /** friends mode: the player whose answer is the truth this round */
+  subjectId?: string;
+  /** ids of players expected to vote this round */
+  voters?: string[];
+  /** friends mode: players whose "fake" matched the host's answer exactly */
+  matched?: string[];
   deckName?: string;
   /** Milliseconds left in the current timed phase, measured when the state was sent. */
   timeLeft?: number;

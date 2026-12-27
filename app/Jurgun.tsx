@@ -260,11 +260,16 @@ function Timer({ deadline, total }: { deadline: number | null; total: number }) 
 }
 
 function Prompt({ state }: { state: ClientState }) {
+  const subject = state.players.find((p) => p.id === state.subjectId);
   const parts = (state.prompt ?? '').split('___');
   return (
     <div>
       {state.deckName && <div className="deck-label">{state.deckName}</div>}
+      {state.settings.mode === 'friends' && state.subjectId && (
+        <div className="subject-line">Host ตานี้: <b style={{ color: subject?.color }}>{subject?.name ?? '?'}</b>{state.subjectId === state.you && ' (คุณ)'}</div>
+      )}
       <p className="prompt">
+        {state.settings.mode === 'friends' && `${state.round}. `}
         {parts.map((part, i) => (
           <span key={i}>
             {part}
@@ -276,8 +281,8 @@ function Prompt({ state }: { state: ClientState }) {
   );
 }
 
-function Waiting({ players, done, label }: { players: PublicPlayer[]; done: (p: PublicPlayer) => boolean; label: string }) {
-  const active = players.filter((p) => p.connected);
+function Waiting({ players, done, label, only }: { players: PublicPlayer[]; done: (p: PublicPlayer) => boolean; label: string; only?: string[] }) {
+  const active = players.filter((p) => p.connected && (!only || only.includes(p.id)));
   const count = active.filter(done).length;
   return (
     <div className="card">
@@ -351,6 +356,34 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
       </div>
 
       <div className="card">
+        <h2>โหมดเกม</h2>
+        <div className="mode-toggle">
+          <button className={state.settings.mode === 'classic' ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode: 'classic' })}>🎭 คลาสสิก</button>
+          <button className={state.settings.mode === 'friends' ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode: 'friends' })}>🫶 รู้จักเพื่อน</button>
+        </div>
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          {state.settings.mode === 'classic'
+            ? 'ทุกคนแต่งคำตอบหลอกให้คำถามความรู้แปลก ๆ แล้วทายว่าข้อไหนจริง'
+            : 'ผลัดกันเป็น host ทีละคน host ตอบคำถามเกี่ยวกับตัวเองตามจริง คนอื่นแต่งคำตอบหลอก (มีบอทช่วยหลอกอีกข้อ) แล้วทายว่าข้อไหนคือคำตอบของ host'}
+        </p>
+      </div>
+
+      {state.settings.mode === 'friends' ? (
+      <div className="card">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <b>จำนวนตาต่อคน</b>
+          <div className="stepper">
+            <button className="secondary" disabled={!isHost || state.settings.turns <= 1} onClick={() => send('settings', { turns: state.settings.turns - 1 })}>−</button>
+            <b>{state.settings.turns}</b>
+            <button className="secondary" disabled={!isHost || state.settings.turns >= 5} onClick={() => send('settings', { turns: state.settings.turns + 1 })}>+</button>
+          </div>
+        </div>
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          {active} คน × {state.settings.turns} ตา = <b>{active * state.settings.turns} ตา</b> · เริ่มจาก {state.players.find((p) => p.connected)?.name} แล้ววนตามลำดับที่เข้าห้อง
+        </p>
+      </div>
+      ) : (
+      <div className="card">
         <h2>ชุดคำถาม</h2>
         <div className="decks">
           {state.decks.map((d) => {
@@ -376,6 +409,7 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
           </div>
         </div>
       </div>
+      )}
 
       {isHost ? (
         <button className="pink block" disabled={active < 2} onClick={() => send('start')}>
@@ -396,6 +430,10 @@ function AnswerPhase({ state, send, deadline, isHost }: { state: ClientState; se
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitted = !!state.myAnswer && !editing;
+  const friends = state.settings.mode === 'friends';
+  const isSubject = friends && state.subjectId === state.you;
+  const subject = state.players.find((p) => p.id === state.subjectId);
+  const subjectDone = !!subject?.submitted;
 
   useEffect(() => {
     setText('');
@@ -413,22 +451,33 @@ function AnswerPhase({ state, send, deadline, isHost }: { state: ClientState; se
   return (
     <>
       <Timer deadline={deadline} total={90_000} />
+      {friends && !deadline && !subjectDone && <div className="center muted small">หมดเวลาแล้ว รอ {subject?.name} พิมพ์คำตอบจริง…</div>}
       <div className="card"><Prompt state={state} /></div>
       {submitted ? (
         <div className="card center stack">
-          <div className="big-emoji">🤫</div>
-          <div>คำตอบหลอกของคุณ: <b>“{state.myAnswer}”</b></div>
+          <div className="big-emoji">{isSubject ? '🙋' : '🤫'}</div>
+          <div>{isSubject ? 'คำตอบจริงของคุณ' : 'คำตอบหลอกของคุณ'}: <b>“{state.myAnswer}”</b></div>
           <button className="ghost" onClick={() => { setText(state.myAnswer ?? ''); setEditing(true); }}>แก้ไข</button>
         </div>
       ) : (
         <form className="card stack" onSubmit={submit}>
-          <label className="small muted" htmlFor="fake">แต่งคำตอบหลอกให้ฟังดูเหมือนจริง</label>
+          <label className="small muted" htmlFor="fake">
+            {isSubject
+              ? 'คุณคือ host ตานี้ ตอบตามจริงเลย เพื่อน ๆ ต้องทายให้ถูกว่าข้อไหนคือคำตอบของคุณ'
+              : friends
+                ? `แต่งคำตอบที่ฟังดูเหมือน ${subject?.name ?? 'host'} ตอบเอง เพื่อหลอกเพื่อน ๆ`
+                : 'แต่งคำตอบหลอกให้ฟังดูเหมือนจริง'}
+          </label>
           <input id="fake" type="text" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" autoFocus />
           <button className="block" disabled={busy || !text.trim()}>ส่งคำตอบ</button>
         </form>
       )}
       <Waiting players={state.players} done={(p) => p.submitted} label="คนส่งคำตอบแล้ว" />
-      {isHost && <button className="secondary" onClick={() => send('advance')}>ข้ามไปโหวต</button>}
+      {isHost && (
+        <button className="secondary" onClick={() => send('advance')}>
+          {friends && !subjectDone ? 'ข้ามคำถามนี้' : 'ข้ามไปโหวต'}
+        </button>
+      )}
     </>
   );
 }
@@ -436,24 +485,35 @@ function AnswerPhase({ state, send, deadline, isHost }: { state: ClientState; se
 // ---------------- Vote ----------------
 
 function VotePhase({ state, send, deadline, isHost }: { state: ClientState; send: Send; deadline: number | null; isHost: boolean }) {
+  const canVote = !state.voters || state.voters.includes(state.you);
   return (
     <>
       <Timer deadline={deadline} total={45_000} />
       <div className="card"><Prompt state={state} /></div>
-      <div className="small muted center">{state.myVote ? 'โหวตแล้ว ยังเปลี่ยนใจได้นะ' : 'ข้อไหนคือคำตอบจริง?'}</div>
+      <div className="small muted center">
+        {!canVote
+          ? state.subjectId === state.you
+            ? 'คุณคือ host ตานี้ รอดูว่าเพื่อน ๆ จะทายถูกไหม'
+            : 'คุณตอบตรงกับ host เป๊ะ! ได้ +1000 ไปเลย'
+          : state.myVote
+            ? 'โหวตแล้ว ยังเปลี่ยนใจได้นะ'
+            : state.settings.mode === 'friends'
+              ? `ข้อไหนคือคำตอบของ ${state.players.find((p) => p.id === state.subjectId)?.name}?`
+              : 'ข้อไหนคือคำตอบจริง?'}
+      </div>
       <div className="stack">
         {state.options?.map((o) => (
           <button
             key={o.id}
             className={`option ${o.mine ? 'mine' : ''} ${state.myVote === o.id ? 'picked' : ''}`}
-            disabled={o.mine}
+            disabled={o.mine || !canVote}
             onClick={() => send('vote', { optionId: o.id })}
           >
             {o.text} {o.mine && <span className="small">(ของคุณ)</span>}
           </button>
         ))}
       </div>
-      <Waiting players={state.players} done={(p) => p.voted} label="คนโหวตแล้ว" />
+      <Waiting players={state.players} done={(p) => p.voted} label="คนโหวตแล้ว" only={state.voters} />
       {isHost && <button className="secondary" onClick={() => send('advance')}>เฉลยเลย</button>}
     </>
   );
@@ -462,7 +522,11 @@ function VotePhase({ state, send, deadline, isHost }: { state: ClientState; send
 // ---------------- Reveal ----------------
 
 function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<string, PublicPlayer>; send: Send; isHost: boolean }) {
-  const names = (ids: string[]) => ids.map((id) => byId.get(id)?.name ?? 'ใครสักคน').join(', ');
+  const names = (ids: string[]) => ids.map((id) => (id === 'bot' ? '🤖 บอท' : byId.get(id)?.name ?? 'ใครสักคน')).join(', ');
+  const friends = state.settings.mode === 'friends';
+  const isSubject = friends && state.subjectId === state.you;
+  const matched = state.matched ?? [];
+  const iMatched = matched.includes(state.you);
   const truth = state.reveal?.find((r) => r.isTruth);
   const gotIt = truth && state.myVote === truth.id;
   const fooledBy = state.reveal?.find((r) => r.id === state.myVote && !r.isTruth);
@@ -478,16 +542,25 @@ function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<s
           <div key={r.id} className={`reveal-item ${r.isTruth ? 'truth' : ''}`} style={{ animationDelay: `${i * stepDelay}s` }}>
             <div className="answer">{r.text}</div>
             <div className="meta">
-              {r.isTruth ? <span className="tag truth">คำตอบจริง</span> : <span className="tag lie">หลอกโดย {names(r.authors) || '?'}</span>}
+              {r.isTruth ? <span className="tag truth">{friends ? `คำตอบจริงของ ${names([state.subjectId ?? ''])}` : 'คำตอบจริง'}</span> : <span className="tag lie">หลอกโดย {names(r.authors) || '?'}</span>}
               {r.voters.length > 0 ? <span>คนที่เลือก: {names(r.voters)}</span> : <span>ไม่มีใครเลือก</span>}
             </div>
           </div>
         ))}
       </div>
       <div className="card center reveal-item" style={{ animationDelay: `${items.length * stepDelay}s` }}>
-        <div className="big-emoji">{gotIt ? '🎯' : fooledBy ? '🙈' : '🤷'}</div>
+        {matched.length > 0 && <div className="small muted" style={{ marginBottom: 8 }}>ตอบตรงกับ host เป๊ะ: {names(matched)} (+1000)</div>}
+        <div className="big-emoji">{isSubject ? '🙋' : iMatched || gotIt ? '🎯' : fooledBy ? '🙈' : '🤷'}</div>
         <div style={{ fontWeight: 800, fontSize: 20 }}>
-          {gotIt ? 'คุณเจอคำตอบจริง!' : fooledBy ? `โดน ${names(fooledBy.authors)} หลอกซะแล้ว!` : 'คุณไม่ได้โหวต'}
+          {isSubject
+            ? `เพื่อนทายถูก ${truth?.voters.length ?? 0} คน`
+            : iMatched
+              ? 'คุณตอบตรงกับ host เป๊ะ!'
+              : gotIt
+                ? 'คุณเจอคำตอบจริง!'
+                : fooledBy
+                  ? `โดน ${names(fooledBy.authors)} หลอกซะแล้ว!`
+                  : 'คุณไม่ได้โหวต'}
         </div>
         <div className="muted">+{myGain} คะแนนในรอบนี้</div>
       </div>
