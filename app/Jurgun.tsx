@@ -148,7 +148,7 @@ function Home({ saved, connected, error, onEnter }: {
 
   return (
     <>
-      <h1 className="logo logo-big">Jur<span>gun</span></h1>
+      <h1 className="logo-big"><img src="/logo-white.png" alt="Jurgun" /></h1>
       <p className="tagline">แต่งคำตอบหลอก ตบตาเพื่อน แล้วหาคำตอบจริงให้เจอ</p>
       <div className="card stack">
         <label className="small muted" htmlFor="name">ชื่อของคุณ</label>
@@ -215,7 +215,7 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
   return (
     <>
       <div className="topbar">
-        <h1 className="logo">Jur<span>gun</span></h1>
+        <h1 className="logo"><img src="/logo-white.png" alt="Jurgun" /></h1>
         <div className="row">
           {state.phase !== 'lobby' && <span className="pill">รอบ {state.round}/{state.totalRounds}</span>}
           <span className="pill">{state.code}</span>

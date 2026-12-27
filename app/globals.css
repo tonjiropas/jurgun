@@ -236,3 +236,9 @@ body.is-round-host::before {
 }
 body.is-round-host .card { border-color: rgba(255, 216, 77, 0.45); }
 .name-tag { color: #fff; border-bottom: 3px solid; padding-bottom: 1px; }
+
+/* Ton's hand-drawn logo */
+.logo { line-height: 0; }
+.logo img { height: 48px; width: auto; display: block; filter: drop-shadow(0 2px 0 rgba(90, 20, 52, 0.35)); }
+h1.logo-big { margin: 28px 0 4px; text-align: center; line-height: 0; transform: none; text-shadow: none; }
+h1.logo-big img { width: min(82%, 380px); height: auto; filter: drop-shadow(0 4px 0 rgba(90, 20, 52, 0.35)); }
