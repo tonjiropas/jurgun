@@ -2,26 +2,32 @@
   "name": "jurgun",
   "version": "0.1.0",
   "private": true,
+  "description": "Jurgun: a real-time party bluffing game. Make up fake answers, fool your friends, find the truth.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "tsx server.ts",
     "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "start": "cross-env NODE_ENV=production tsx server.ts",
+    "simulate": "tsx scripts/simulate.ts",
+    "simulate:friends": "tsx scripts/simulate-friends.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@types/node": "20.4.2",
-    "@types/react": "18.2.15",
-    "@types/react-dom": "18.2.7",
-    "autoprefixer": "10.4.14",
-    "eslint": "8.44.0",
-    "eslint-config-next": "13.4.10",
-    "next": "13.4.10",
-    "postcss": "8.4.26",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "react-transition-group": "^4.4.5",
-    "styled-components": "^6.0.4",
-    "tailwindcss": "3.3.3",
-    "typescript": "5.1.6"
+    "@fontsource/sarabun": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cross-env": "^10.1.0",
+    "next": "^16.5.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.15",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

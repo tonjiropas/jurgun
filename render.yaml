@@ -1,0 +1,12 @@
+# Render Blueprint: one free web service running the Next.js + Socket.IO server.
+services:
+  - type: web
+    name: jurgun
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
