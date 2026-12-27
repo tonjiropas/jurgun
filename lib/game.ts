@@ -424,10 +424,10 @@ export class RoomManager {
   }
 
   create(): Room {
-    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    // 4-digit numeric code, easy to type on any phone keyboard
     let code = '';
     do {
-      code = Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+      code = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
     } while (this.rooms.has(code));
     const room = new Room(code, this.onChange);
     this.rooms.set(code, room);

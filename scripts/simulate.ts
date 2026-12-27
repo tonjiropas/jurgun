@@ -44,7 +44,7 @@ async function main() {
   assert(created.ok && created.code?.length === 4, `room created (${created.code})`);
   const code = created.code!;
 
-  const bad = await emit(rest[0], 'join', { code: 'ZZZZ', name: 'x', playerId: rest[0].id });
+  const bad = await emit(rest[0], 'join', { code: 'NONE', name: 'x', playerId: rest[0].id });
   assert(!bad.ok, 'joining a missing room is rejected');
   const dup = await emit(rest[0], 'join', { code, name: 'ana', playerId: rest[0].id });
   assert(!dup.ok, 'duplicate names are rejected');

@@ -156,7 +156,7 @@ function Home({ saved, connected, error, onEnter }: {
       </div>
       <div className="card stack">
         <h2>เข้าร่วมเกม</h2>
-        <input type="text" className="code" maxLength={4} value={code} placeholder="รหัส" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} autoComplete="off" />
+        <input type="text" inputMode="numeric" pattern="[0-9]*" className="code" maxLength={4} value={code} placeholder="รหัส 4 หลัก" onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} autoComplete="off" />
         <button className="block" disabled={!connected || busy || !name.trim() || code.length !== 4} onClick={() => go('join')}>เข้าห้อง</button>
       </div>
       <div className="card stack">

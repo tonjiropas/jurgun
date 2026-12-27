@@ -29,7 +29,7 @@ On your Wi-Fi:      http://192.168.x.x:3000
 ```
 
 Open the Wi-Fi address on your own phone, tap **Create room**, and have friends
-on the same Wi-Fi scan the QR code (or open the address and type the 4-letter
+on the same Wi-Fi scan the QR code (or open the address and type the 4-digit
 code). Everyone, including the host, plays from their own phone.
 
 For development with hot reload, use `npm run dev` instead of build + start.
