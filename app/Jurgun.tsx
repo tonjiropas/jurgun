@@ -248,7 +248,7 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
       {error && <div className="error">{error}</div>}
       <div className="footer-actions">
         <div className="center muted small">
-          คุณคือ <b style={{ color: me?.color }}>{me?.name}</b>{isHost && ' (หัวห้อง)'} · {me?.score ?? 0} คะแนน
+          คุณคือ <b className="name-tag" style={{ borderColor: me?.color }}>{me?.name}</b>{isHost && ' (หัวห้อง)'} · {me?.score ?? 0} คะแนน
         </div>
         <button className="ghost" onClick={() => confirmLeave(onLeave)}>ออกจากเกม</button>
       </div>
@@ -292,7 +292,7 @@ function Prompt({ state }: { state: ClientState }) {
     <div>
       {state.deckName && <div className="deck-label">{state.deckName}</div>}
       {state.settings.mode === 'friends' && state.subjectId && (
-        <div className="subject-line">Host ตานี้: <b style={{ color: subject?.color }}>{subject?.name ?? '?'}</b>{state.subjectId === state.you && ' (คุณ)'}</div>
+        <div className="subject-line">Host ตานี้: <b className="name-tag" style={{ borderColor: subject?.color }}>{subject?.name ?? '?'}</b>{state.subjectId === state.you && ' (คุณ)'}</div>
       )}
       <p className="prompt">
         {state.settings.mode === 'friends' && `${state.round}. `}
