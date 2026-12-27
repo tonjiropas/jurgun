@@ -18,7 +18,21 @@ async function main() {
   const handle = app.getRequestHandler();
   await app.prepare();
 
-  const httpServer = createServer((req, res) => handle(req, res));
+  const lanAddresses = () =>
+    Object.values(networkInterfaces())
+      .flat()
+      .filter((n) => n && n.family === 'IPv4' && !n.internal)
+      .map((n) => n!.address);
+
+  const httpServer = createServer((req, res) => {
+    // lets the lobby build a QR code phones can open when the host is on localhost
+    if (req.url === '/lan-info') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ addresses: lanAddresses(), port }));
+      return;
+    }
+    handle(req, res);
+  });
   const io = new Server(httpServer);
 
   const broadcast = (room: Room) => {
