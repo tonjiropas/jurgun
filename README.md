@@ -94,6 +94,16 @@ Add entries to a deck in `lib/decks.ts`:
 ['The prompt with a ___ for the blank.', 'real answer', ['other', 'accepted spellings']],
 ```
 
+## เอาขึ้นออนไลน์ฟรีด้วย Render
+
+1. เข้า https://render.com กด Sign in with GitHub
+2. กด **New +** → **Blueprint** แล้วเลือก repo `jurgun`
+3. Render จะอ่านไฟล์ `render.yaml` เอง กด **Apply** แล้วรอประมาณ 3–5 นาที
+4. ได้ลิงก์แบบ `https://jurgun-xxxx.onrender.com` ส่งให้เพื่อนได้เลย
+
+แพ็กเกจฟรีจะหลับเมื่อไม่มีคนใช้ 15 นาที คนแรกที่เปิดต้องรอราว 1 นาที และห้องที่ค้างอยู่จะหายไป
+ทุกครั้งที่ push โค้ดใหม่ขึ้น GitHub Render จะอัปเดตเกมให้เอง
+
 ## Hosting online
 
 Jurgun needs a long-running Node process for its WebSockets, so it suits hosts
