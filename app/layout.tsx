@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Jurgun: the bluffing party game',
-  description: 'Make up fake answers, fool your friends, find the truth.',
+  title: 'Jurgun: เกมปาร์ตี้แต่งคำตอบหลอกเพื่อน',
+  description: 'แต่งคำตอบหลอก ตบตาเพื่อน แล้วหาคำตอบจริงให้เจอ',
 };
 
 export const viewport: Viewport = {
@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="th">
       <body>{children}</body>
     </html>
   );

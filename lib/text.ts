@@ -4,10 +4,12 @@ export function normalize(text: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
+    // keep letters/marks/digits from any script (Thai vowels and tone marks are \p{M})
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
     .replace(/\b(a|an|the)\b/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    .replace(/ /g, '');
 }
 
 export function cleanInput(text: unknown, max: number): string {

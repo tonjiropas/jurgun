@@ -1,5 +1,9 @@
 # Jurgun
 
+> หน้าจอและชุดคำถามทั้งหมดเป็นภาษาไทย (เวอร์ชันภาษาอังกฤษเดิมอยู่ที่ git tag `english-v1`)
+>
+> วิธีเล่น: `npm install && npm run build && npm start` แล้วเปิดที่อยู่ Wi-Fi ที่แสดงในเทอร์มินัลบนมือถือ กด "สร้างห้อง" แล้วให้เพื่อนสแกน QR โค้ด
+
 A real-time party bluffing game for phones. Everyone sees a weird-but-true
 question with a blank, secretly writes a believable fake answer, then votes on
 which answer is the real one.
@@ -70,6 +74,8 @@ Rules worth knowing:
   Restarting the server ends all games.
 
 ## Adding questions
+
+There are 5 Thai decks (69 questions). Thai answers are compared ignoring spaces and punctuation, so `ตา สองสี` matches `ตาสองสี`.
 
 Add entries to a deck in `lib/decks.ts`:
 

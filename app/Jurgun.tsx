@@ -76,9 +76,9 @@ export default function Jurgun() {
   const send = useCallback((event: string, payload?: unknown): Promise<Ack> => {
     return new Promise((resolve) => {
       const socket = socketRef.current;
-      if (!socket?.connected) return resolve({ ok: false, error: 'Not connected. Reconnecting…' });
+      if (!socket?.connected) return resolve({ ok: false, error: 'ยังไม่ได้เชื่อมต่อ กำลังเชื่อมต่อใหม่…' });
       socket.timeout(8000).emit(event, payload ?? {}, (err: Error | null, ack: Ack) => {
-        const result = err ? { ok: false, error: 'The server did not answer. Try again.' } : ack;
+        const result = err ? { ok: false, error: 'เซิร์ฟเวอร์ไม่ตอบ ลองอีกครั้งนะ' } : ack;
         if (!result.ok && result.error) setError(result.error);
         else setError('');
         resolve(result);
@@ -149,23 +149,23 @@ function Home({ saved, connected, error, onEnter }: {
   return (
     <>
       <h1 className="logo logo-big">Jur<span>gun</span></h1>
-      <p className="tagline">Make up fake answers. Fool your friends. Find the truth.</p>
+      <p className="tagline">แต่งคำตอบหลอก ตบตาเพื่อน แล้วหาคำตอบจริงให้เจอ</p>
       <div className="card stack">
-        <label className="small muted" htmlFor="name">Your name</label>
-        <input id="name" type="text" maxLength={16} value={name} placeholder="e.g. Captain Bluff" onChange={(e) => setName(e.target.value)} autoComplete="off" />
+        <label className="small muted" htmlFor="name">ชื่อของคุณ</label>
+        <input id="name" type="text" maxLength={16} value={name} placeholder="เช่น จอมเนียน" onChange={(e) => setName(e.target.value)} autoComplete="off" />
       </div>
       <div className="card stack">
-        <h2>Join a game</h2>
-        <input type="text" className="code" maxLength={4} value={code} placeholder="CODE" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} autoComplete="off" />
-        <button className="block" disabled={!connected || busy || !name.trim() || code.length !== 4} onClick={() => go('join')}>Join</button>
+        <h2>เข้าร่วมเกม</h2>
+        <input type="text" className="code" maxLength={4} value={code} placeholder="รหัส" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} autoComplete="off" />
+        <button className="block" disabled={!connected || busy || !name.trim() || code.length !== 4} onClick={() => go('join')}>เข้าห้อง</button>
       </div>
       <div className="card stack">
-        <h2>Host a game</h2>
-        <p className="muted small" style={{ margin: 0 }}>Start a room and get a code for your friends. You play too.</p>
-        <button className="pink block" disabled={!connected || busy || !name.trim()} onClick={() => go('create')}>Create room</button>
+        <h2>สร้างห้องเกม</h2>
+        <p className="muted small" style={{ margin: 0 }}>สร้างห้องแล้วส่งรหัสให้เพื่อน คุณก็เล่นด้วยได้</p>
+        <button className="pink block" disabled={!connected || busy || !name.trim()} onClick={() => go('create')}>สร้างห้อง</button>
       </div>
       {error && <div className="error">{error}</div>}
-      {!connected && <p className="center muted small">Connecting to the server…</p>}
+      {!connected && <p className="center muted small">กำลังเชื่อมต่อเซิร์ฟเวอร์…</p>}
       <HowToPlay />
     </>
   );
@@ -174,12 +174,12 @@ function Home({ saved, connected, error, onEnter }: {
 function HowToPlay() {
   return (
     <details className="card small">
-      <summary style={{ fontWeight: 800, cursor: 'pointer' }}>How to play</summary>
+      <summary style={{ fontWeight: 800, cursor: 'pointer' }}>วิธีเล่น</summary>
       <ol className="muted" style={{ paddingLeft: 20, lineHeight: 1.6 }}>
-        <li>Everyone sees the same weird question with a blank.</li>
-        <li>Secretly write a fake answer that sounds real.</li>
-        <li>All the fakes are mixed with the real answer. Vote for the one you think is true.</li>
-        <li>Find the truth: <b>+1000</b>. Each friend who falls for your fake: <b>+500</b>.</li>
+        <li>ทุกคนจะเห็นคำถามแปลก ๆ ที่มีช่องว่างเหมือนกัน</li>
+        <li>แอบแต่งคำตอบหลอกที่ฟังดูเหมือนจริง</li>
+        <li>คำตอบหลอกทั้งหมดจะถูกปนกับคำตอบจริง โหวตข้อที่คิดว่าจริง</li>
+        <li>ตอบถูก: <b>+1000</b> เพื่อนหลงเชื่อคำตอบหลอกของคุณ คนละ <b>+500</b></li>
       </ol>
     </details>
   );
@@ -206,11 +206,11 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
       <div className="topbar">
         <h1 className="logo">Jur<span>gun</span></h1>
         <div className="row">
-          {state.phase !== 'lobby' && <span className="pill">Round {state.round}/{state.totalRounds}</span>}
+          {state.phase !== 'lobby' && <span className="pill">รอบ {state.round}/{state.totalRounds}</span>}
           <span className="pill">{state.code}</span>
         </div>
       </div>
-      {!connected && <div className="error">Connection lost. Reconnecting…</div>}
+      {!connected && <div className="error">การเชื่อมต่อหลุด กำลังเชื่อมต่อใหม่…</div>}
 
       {state.phase === 'lobby' && <Lobby state={state} send={send} isHost={isHost} />}
       {state.phase === 'answer' && <AnswerPhase state={state} send={send} deadline={deadline} isHost={isHost} />}
@@ -222,16 +222,16 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
       {error && <div className="error">{error}</div>}
       <div className="footer-actions">
         <div className="center muted small">
-          You are <b style={{ color: me?.color }}>{me?.name}</b>{isHost && ' (host)'} · {me?.score ?? 0} pts
+          คุณคือ <b style={{ color: me?.color }}>{me?.name}</b>{isHost && ' (หัวห้อง)'} · {me?.score ?? 0} คะแนน
         </div>
-        <button className="ghost" onClick={() => confirmLeave(onLeave)}>Leave game</button>
+        <button className="ghost" onClick={() => confirmLeave(onLeave)}>ออกจากเกม</button>
       </div>
     </>
   );
 }
 
 function confirmLeave(onLeave: () => void) {
-  if (window.confirm('Leave this game? Your score will be lost.')) onLeave();
+  if (window.confirm('ออกจากเกมนี้ไหม? คะแนนของคุณจะหายไป')) onLeave();
 }
 
 function Avatar({ p }: { p: PublicPlayer }) {
@@ -254,7 +254,7 @@ function Timer({ deadline, total }: { deadline: number | null; total: number }) 
   return (
     <div className="row">
       <div className="timer grow"><div style={{ width: `${(left / total) * 100}%` }} /></div>
-      <span className="small muted" style={{ width: 34, textAlign: 'right' }}>{Math.ceil(left / 1000)}s</span>
+      <span className="small muted" style={{ width: 44, textAlign: 'right' }}>{Math.ceil(left / 1000)} วิ</span>
     </div>
   );
 }
@@ -314,7 +314,7 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
 
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: 'Join my Jurgun game', url: joinUrl });
+      if (navigator.share) await navigator.share({ title: 'มาเล่น Jurgun กัน', url: joinUrl });
       else {
         await navigator.clipboard.writeText(joinUrl);
         setCopied(true);
@@ -328,22 +328,22 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
   return (
     <>
       <div className="card center">
-        <div className="small muted">Room code</div>
+        <div className="small muted">รหัสห้อง</div>
         <div className="room-code">{state.code}</div>
-        <div className="small muted">Friends go to <b>{joinUrl.replace(/\/\?room=.*/, '')}</b> and enter the code, or scan:</div>
-        {qr && <img className="qr" src={qr} alt="QR code to join" />}
-        <button className="secondary" style={{ marginTop: 12, fontSize: 15 }} onClick={share}>{copied ? 'Link copied!' : 'Share invite link'}</button>
+        <div className="small muted">ให้เพื่อนเปิด <b>{joinUrl.replace(/\/\?room=.*/, '')}</b> แล้วกรอกรหัส หรือสแกน:</div>
+        {qr && <img className="qr" src={qr} alt="QR โค้ดสำหรับเข้าห้อง" />}
+        <button className="secondary" style={{ marginTop: 12, fontSize: 15 }} onClick={share}>{copied ? 'คัดลอกลิงก์แล้ว!' : 'แชร์ลิงก์ชวนเพื่อน'}</button>
       </div>
 
       <div className="card">
-        <h2>Players ({state.players.length})</h2>
+        <h2>ผู้เล่น ({state.players.length})</h2>
         <div className="players">
           {state.players.map((p) => (
             <span key={p.id} className={`player-chip ${p.connected ? '' : 'offline'}`}>
               <Avatar p={p} /> {p.name}
               {p.id === state.hostId && ' 👑'}
               {isHost && p.id !== state.you && (
-                <button className="x" title="Remove player" onClick={() => send('kick', { playerId: p.id })}>×</button>
+                <button className="x" title="นำผู้เล่นออก" onClick={() => send('kick', { playerId: p.id })}>×</button>
               )}
             </span>
           ))}
@@ -351,7 +351,7 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
       </div>
 
       <div className="card">
-        <h2>Decks</h2>
+        <h2>ชุดคำถาม</h2>
         <div className="decks">
           {state.decks.map((d) => {
             const on = state.settings.decks.includes(d.id);
@@ -368,7 +368,7 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
           })}
         </div>
         <div className="row" style={{ marginTop: 14, justifyContent: 'space-between' }}>
-          <b>Rounds</b>
+          <b>จำนวนรอบ</b>
           <div className="stepper">
             <button className="secondary" disabled={!isHost || state.settings.rounds <= 1} onClick={() => send('settings', { rounds: state.settings.rounds - 1 })}>−</button>
             <b>{state.settings.rounds}</b>
@@ -379,10 +379,10 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
 
       {isHost ? (
         <button className="pink block" disabled={active < 2} onClick={() => send('start')}>
-          {active < 2 ? 'Waiting for players…' : `Start game with ${active} players`}
+          {active < 2 ? 'รอผู้เล่น…' : `เริ่มเกม (${active} คน)`}
         </button>
       ) : (
-        <p className="center muted">Waiting for the host to start…</p>
+        <p className="center muted">รอหัวห้องเริ่มเกม…</p>
       )}
       <HowToPlay />
     </>
@@ -417,18 +417,18 @@ function AnswerPhase({ state, send, deadline, isHost }: { state: ClientState; se
       {submitted ? (
         <div className="card center stack">
           <div className="big-emoji">🤫</div>
-          <div>Your fake: <b>“{state.myAnswer}”</b></div>
-          <button className="ghost" onClick={() => { setText(state.myAnswer ?? ''); setEditing(true); }}>Change it</button>
+          <div>คำตอบหลอกของคุณ: <b>“{state.myAnswer}”</b></div>
+          <button className="ghost" onClick={() => { setText(state.myAnswer ?? ''); setEditing(true); }}>แก้ไข</button>
         </div>
       ) : (
         <form className="card stack" onSubmit={submit}>
-          <label className="small muted" htmlFor="fake">Write a fake answer that sounds real</label>
+          <label className="small muted" htmlFor="fake">แต่งคำตอบหลอกให้ฟังดูเหมือนจริง</label>
           <input id="fake" type="text" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" autoFocus />
-          <button className="block" disabled={busy || !text.trim()}>Lock it in</button>
+          <button className="block" disabled={busy || !text.trim()}>ส่งคำตอบ</button>
         </form>
       )}
-      <Waiting players={state.players} done={(p) => p.submitted} label="answers in" />
-      {isHost && <button className="secondary" onClick={() => send('advance')}>Skip to voting</button>}
+      <Waiting players={state.players} done={(p) => p.submitted} label="คนส่งคำตอบแล้ว" />
+      {isHost && <button className="secondary" onClick={() => send('advance')}>ข้ามไปโหวต</button>}
     </>
   );
 }
@@ -440,7 +440,7 @@ function VotePhase({ state, send, deadline, isHost }: { state: ClientState; send
     <>
       <Timer deadline={deadline} total={45_000} />
       <div className="card"><Prompt state={state} /></div>
-      <div className="small muted center">{state.myVote ? 'Vote locked. You can still switch.' : 'Which one is the real answer?'}</div>
+      <div className="small muted center">{state.myVote ? 'โหวตแล้ว ยังเปลี่ยนใจได้นะ' : 'ข้อไหนคือคำตอบจริง?'}</div>
       <div className="stack">
         {state.options?.map((o) => (
           <button
@@ -449,12 +449,12 @@ function VotePhase({ state, send, deadline, isHost }: { state: ClientState; send
             disabled={o.mine}
             onClick={() => send('vote', { optionId: o.id })}
           >
-            {o.text} {o.mine && <span className="small">(yours)</span>}
+            {o.text} {o.mine && <span className="small">(ของคุณ)</span>}
           </button>
         ))}
       </div>
-      <Waiting players={state.players} done={(p) => p.voted} label="votes in" />
-      {isHost && <button className="secondary" onClick={() => send('advance')}>Reveal now</button>}
+      <Waiting players={state.players} done={(p) => p.voted} label="คนโหวตแล้ว" />
+      {isHost && <button className="secondary" onClick={() => send('advance')}>เฉลยเลย</button>}
     </>
   );
 }
@@ -462,7 +462,7 @@ function VotePhase({ state, send, deadline, isHost }: { state: ClientState; send
 // ---------------- Reveal ----------------
 
 function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<string, PublicPlayer>; send: Send; isHost: boolean }) {
-  const names = (ids: string[]) => ids.map((id) => byId.get(id)?.name ?? 'someone').join(', ');
+  const names = (ids: string[]) => ids.map((id) => byId.get(id)?.name ?? 'ใครสักคน').join(', ');
   const truth = state.reveal?.find((r) => r.isTruth);
   const gotIt = truth && state.myVote === truth.id;
   const fooledBy = state.reveal?.find((r) => r.id === state.myVote && !r.isTruth);
@@ -478,8 +478,8 @@ function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<s
           <div key={r.id} className={`reveal-item ${r.isTruth ? 'truth' : ''}`} style={{ animationDelay: `${i * stepDelay}s` }}>
             <div className="answer">{r.text}</div>
             <div className="meta">
-              {r.isTruth ? <span className="tag truth">THE TRUTH</span> : <span className="tag lie">FAKE by {names(r.authors) || '?'}</span>}
-              {r.voters.length > 0 ? <span>picked by {names(r.voters)}</span> : <span>nobody picked this</span>}
+              {r.isTruth ? <span className="tag truth">คำตอบจริง</span> : <span className="tag lie">หลอกโดย {names(r.authors) || '?'}</span>}
+              {r.voters.length > 0 ? <span>คนที่เลือก: {names(r.voters)}</span> : <span>ไม่มีใครเลือก</span>}
             </div>
           </div>
         ))}
@@ -487,14 +487,14 @@ function Reveal({ state, byId, send, isHost }: { state: ClientState; byId: Map<s
       <div className="card center reveal-item" style={{ animationDelay: `${items.length * stepDelay}s` }}>
         <div className="big-emoji">{gotIt ? '🎯' : fooledBy ? '🙈' : '🤷'}</div>
         <div style={{ fontWeight: 800, fontSize: 20 }}>
-          {gotIt ? 'You found the truth!' : fooledBy ? `${names(fooledBy.authors)} fooled you!` : 'You didn’t vote.'}
+          {gotIt ? 'คุณเจอคำตอบจริง!' : fooledBy ? `โดน ${names(fooledBy.authors)} หลอกซะแล้ว!` : 'คุณไม่ได้โหวต'}
         </div>
-        <div className="muted">+{myGain} points this round</div>
+        <div className="muted">+{myGain} คะแนนในรอบนี้</div>
       </div>
       {isHost ? (
-        <button className="block" onClick={() => send('advance')}>{state.round >= state.totalRounds ? 'Final results' : 'Show scores'}</button>
+        <button className="block" onClick={() => send('advance')}>{state.round >= state.totalRounds ? 'ดูผลสุดท้าย' : 'ดูคะแนน'}</button>
       ) : (
-        <p className="center muted small">The host will continue…</p>
+        <p className="center muted small">รอหัวห้องไปต่อ…</p>
       )}
     </>
   );
@@ -525,13 +525,13 @@ function Scores({ state, send, isHost }: { state: ClientState; send: Send; isHos
   return (
     <>
       <div className="card">
-        <h2>Scoreboard</h2>
+        <h2>ตารางคะแนน</h2>
         <ScoreList state={state} />
       </div>
       {isHost ? (
-        <button className="pink block" onClick={() => send('advance')}>Next question</button>
+        <button className="pink block" onClick={() => send('advance')}>คำถามถัดไป</button>
       ) : (
-        <p className="center muted small">Next question coming up when the host is ready…</p>
+        <p className="center muted small">คำถามถัดไปจะมาเมื่อหัวห้องพร้อม…</p>
       )}
     </>
   );
@@ -544,7 +544,7 @@ function Final({ state, send, isHost }: { state: ClientState; send: Send; isHost
     <>
       <div className="card center">
         <div className="big-emoji">🏆</div>
-        <h2 style={{ fontSize: 26 }}>{first?.name} wins!</h2>
+        <h2 style={{ fontSize: 26 }}>{first?.name} ชนะ!</h2>
         <div className="podium">
           {second && <div className="step p2"><div>{second.name}</div><div className="block">2</div></div>}
           {first && <div className="step p1"><div>{first.name}</div><div className="block">1</div></div>}
@@ -553,9 +553,9 @@ function Final({ state, send, isHost }: { state: ClientState; send: Send; isHost
       </div>
       <div className="card"><ScoreList state={{ ...state, gained: {} }} /></div>
       {isHost ? (
-        <button className="pink block" onClick={() => send('advance')}>Play again</button>
+        <button className="pink block" onClick={() => send('advance')}>เล่นอีกรอบ</button>
       ) : (
-        <p className="center muted small">Waiting for the host to start a new game…</p>
+        <p className="center muted small">รอหัวห้องเริ่มเกมใหม่…</p>
       )}
     </>
   );

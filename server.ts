@@ -40,7 +40,7 @@ async function main() {
 
     const enter = (room: Room, playerId: string, name: string, ack: unknown) => {
       if (typeof playerId !== 'string' || playerId.length < 8 || playerId.length > 64) {
-        return reply(ack, { ok: false, error: 'Bad player id.' });
+        return reply(ack, { ok: false, error: 'รหัสผู้เล่นไม่ถูกต้อง' });
       }
       // leaving any previous room on this socket
       if (data.code && data.code !== room.code) {
@@ -65,13 +65,13 @@ async function main() {
 
     socket.on('join', ({ code, name, playerId } = {}, ack) => {
       const room = manager.get(code);
-      if (!room) return reply(ack, { ok: false, error: `No room called "${String(code ?? '').toUpperCase()}".` });
+      if (!room) return reply(ack, { ok: false, error: `ไม่พบห้อง "${String(code ?? '').toUpperCase()}"` });
       enter(room, playerId, name, ack);
     });
 
     const withRoom = (fn: (room: Room, pid: string) => Ack) => (payload: unknown, ack: unknown) => {
       const room = currentRoom();
-      if (!room || !data.playerId) return reply(ack, { ok: false, error: 'You are not in a room.' });
+      if (!room || !data.playerId) return reply(ack, { ok: false, error: 'คุณยังไม่ได้อยู่ในห้อง' });
       reply(ack, fn(room, data.playerId));
     };
 

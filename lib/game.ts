@@ -69,10 +69,10 @@ export class Room {
       return { ok: true, code: this.code };
     }
     const name = cleanInput(rawName, 16);
-    if (!name) return { ok: false, error: 'Pick a name first.' };
-    if (this.players.size >= MAX_PLAYERS) return { ok: false, error: 'This room is full.' };
+    if (!name) return { ok: false, error: 'ตั้งชื่อก่อนนะ' };
+    if (this.players.size >= MAX_PLAYERS) return { ok: false, error: 'ห้องนี้เต็มแล้ว' };
     if ([...this.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) {
-      return { ok: false, error: 'Someone in this room already has that name.' };
+      return { ok: false, error: 'มีคนในห้องใช้ชื่อนี้แล้ว' };
     }
     const used = new Set([...this.players.values()].map((p) => p.color));
     const color = COLORS.find((c) => !used.has(c)) ?? COLORS[this.players.size % COLORS.length];
@@ -108,8 +108,8 @@ export class Room {
   }
 
   kick(by: string, target: string): Ack {
-    if (by !== this.hostId) return { ok: false, error: 'Only the host can do that.' };
-    if (by === target) return { ok: false, error: "You can't kick yourself." };
+    if (by !== this.hostId) return { ok: false, error: 'เฉพาะหัวห้องเท่านั้นที่ทำได้' };
+    if (by === target) return { ok: false, error: 'เตะตัวเองออกไม่ได้นะ' };
     this.remove(target);
     return { ok: true };
   }
@@ -130,11 +130,11 @@ export class Room {
   // ---------- host controls ----------
 
   updateSettings(by: string, s: Partial<Settings>): Ack {
-    if (by !== this.hostId) return { ok: false, error: 'Only the host can change settings.' };
-    if (this.phase !== 'lobby') return { ok: false, error: 'The game has already started.' };
+    if (by !== this.hostId) return { ok: false, error: 'เฉพาะหัวห้องเท่านั้นที่ปรับตั้งค่าได้' };
+    if (this.phase !== 'lobby') return { ok: false, error: 'เกมเริ่มไปแล้ว' };
     if (Array.isArray(s.decks)) {
       const valid = s.decks.filter((d) => DECKS.some((x) => x.id === d));
-      if (valid.length === 0) return { ok: false, error: 'Pick at least one deck.' };
+      if (valid.length === 0) return { ok: false, error: 'เลือกอย่างน้อยหนึ่งชุดคำถาม' };
       this.settings.decks = valid;
     }
     if (typeof s.rounds === 'number') this.settings.rounds = Math.max(1, Math.min(20, Math.round(s.rounds)));
@@ -143,9 +143,9 @@ export class Room {
   }
 
   start(by: string): Ack {
-    if (by !== this.hostId) return { ok: false, error: 'Only the host can start the game.' };
-    if (this.phase !== 'lobby') return { ok: false, error: 'The game has already started.' };
-    if (this.activePlayers().length < MIN_PLAYERS) return { ok: false, error: `You need at least ${MIN_PLAYERS} players (3+ is more fun).` };
+    if (by !== this.hostId) return { ok: false, error: 'เฉพาะหัวห้องเท่านั้นที่เริ่มเกมได้' };
+    if (this.phase !== 'lobby') return { ok: false, error: 'เกมเริ่มไปแล้ว' };
+    if (this.activePlayers().length < MIN_PLAYERS) return { ok: false, error: `ต้องมีผู้เล่นอย่างน้อย ${MIN_PLAYERS} คน (3 คนขึ้นไปสนุกกว่า)` };
     for (const p of this.players.values()) p.score = 0;
     this.round = 0;
     this.nextRound();
@@ -154,7 +154,7 @@ export class Room {
 
   /** Host taps "next": reveal -> scores -> next question (or final). Also skips timers. */
   advance(by: string): Ack {
-    if (by !== this.hostId) return { ok: false, error: 'Only the host can do that.' };
+    if (by !== this.hostId) return { ok: false, error: 'เฉพาะหัวห้องเท่านั้นที่ทำได้' };
     switch (this.phase) {
       case 'answer':
         this.startVote();
@@ -174,7 +174,7 @@ export class Room {
         this.setPhase('lobby');
         break;
       default:
-        return { ok: false, error: 'Nothing to advance.' };
+        return { ok: false, error: 'ไม่มีอะไรให้ข้าม' };
     }
     return { ok: true };
   }
@@ -217,14 +217,14 @@ export class Room {
   }
 
   submitAnswer(id: string, raw: string): Ack {
-    if (this.phase !== 'answer' || !this.question) return { ok: false, error: 'Answers are closed.' };
-    if (!this.players.has(id)) return { ok: false, error: "You're not in this room." };
+    if (this.phase !== 'answer' || !this.question) return { ok: false, error: 'หมดเวลาส่งคำตอบแล้ว' };
+    if (!this.players.has(id)) return { ok: false, error: 'คุณไม่ได้อยู่ในห้องนี้' };
     const text = cleanInput(raw, 60);
-    if (!text) return { ok: false, error: 'Type something sneaky first.' };
+    if (!text) return { ok: false, error: 'พิมพ์คำตอบเนียน ๆ ก่อนสิ' };
     const n = normalize(text);
     const truths = [this.question.answer, ...(this.question.alts ?? [])].map(normalize);
     if (truths.includes(n)) {
-      return { ok: false, error: "That's actually the real answer! Make up a fake one." };
+      return { ok: false, error: 'นั่นคือคำตอบจริงเลย! ลองแต่งคำตอบหลอกแทนนะ' };
     }
     this.answers.set(id, text);
     this.checkAllDone();
@@ -248,11 +248,11 @@ export class Room {
   }
 
   vote(id: string, optionId: string): Ack {
-    if (this.phase !== 'vote') return { ok: false, error: 'Voting is closed.' };
-    if (!this.players.has(id)) return { ok: false, error: "You're not in this room." };
+    if (this.phase !== 'vote') return { ok: false, error: 'หมดเวลาโหวตแล้ว' };
+    if (!this.players.has(id)) return { ok: false, error: 'คุณไม่ได้อยู่ในห้องนี้' };
     const opt = this.options.find((o) => o.id === optionId);
-    if (!opt) return { ok: false, error: "That answer doesn't exist." };
-    if (opt.authors.includes(id)) return { ok: false, error: "You can't vote for your own answer!" };
+    if (!opt) return { ok: false, error: 'ไม่มีคำตอบนี้' };
+    if (opt.authors.includes(id)) return { ok: false, error: 'โหวตคำตอบของตัวเองไม่ได้นะ!' };
     this.votes.set(id, optionId);
     this.checkAllDone();
     this.changed();
