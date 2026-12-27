@@ -200,6 +200,17 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
   const isHost = state.hostId === state.you;
   const byId = useMemo(() => new Map(state.players.map((p) => [p.id, p])), [state.players]);
   const me = byId.get(state.you);
+  const amRoundHost =
+    state.settings.mode === 'friends' && state.subjectId === state.you && ['answer', 'vote', 'reveal'].includes(state.phase);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [state.phase, state.round]);
+
+  useEffect(() => {
+    document.body.classList.toggle('is-round-host', amRoundHost);
+    if (amRoundHost && state.phase === 'answer' && !state.myAnswer) navigator.vibrate?.([120, 80, 120]);
+  }, [amRoundHost, state.phase, state.round, state.myAnswer]);
 
   return (
     <>
@@ -211,6 +222,21 @@ function Room({ state, send, deadline, error, onLeave, connected }: {
         </div>
       </div>
       {!connected && <div className="error">การเชื่อมต่อหลุด กำลังเชื่อมต่อใหม่…</div>}
+      {amRoundHost && (
+        <div className="host-banner">
+          <div className="host-banner-crown">👑</div>
+          <div>
+            <div className="host-banner-title">ตานี้คุณคือ HOST!</div>
+            <div className="host-banner-sub">
+              {state.phase === 'answer'
+                ? state.myAnswer ? 'ส่งคำตอบจริงแล้ว รอเพื่อน ๆ แต่งคำตอบหลอก' : 'พิมพ์คำตอบจริงของคุณด้านล่าง'
+                : state.phase === 'vote'
+                  ? 'ตานี้คุณไม่ต้องโหวต รอดูว่าใครรู้จักคุณดีที่สุด'
+                  : 'มาดูกันว่าใครทายคุณถูก'}
+            </div>
+          </div>
+        </div>
+      )}
 
       {state.phase === 'lobby' && <Lobby state={state} send={send} isHost={isHost} />}
       {state.phase === 'answer' && <AnswerPhase state={state} send={send} deadline={deadline} isHost={isHost} />}
@@ -468,7 +494,7 @@ function AnswerPhase({ state, send, deadline, isHost }: { state: ClientState; se
                 ? `แต่งคำตอบที่ฟังดูเหมือน ${subject?.name ?? 'host'} ตอบเอง เพื่อหลอกเพื่อน ๆ`
                 : 'แต่งคำตอบหลอกให้ฟังดูเหมือนจริง'}
           </label>
-          <input id="fake" type="text" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" autoFocus />
+          <input id="fake" type="text" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" autoFocus={!isSubject} />
           <button className="block" disabled={busy || !text.trim()}>ส่งคำตอบ</button>
         </form>
       )}

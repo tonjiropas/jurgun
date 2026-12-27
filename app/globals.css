@@ -208,3 +208,25 @@ input.code::placeholder { letter-spacing: 1px; }
 .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mode-toggle button { background: var(--card); color: var(--text); box-shadow: none; border: 2px solid transparent; font-size: 16px; }
 .mode-toggle button.on { border-color: var(--accent); background: rgba(255, 207, 63, 0.16); }
+
+/* friends mode: make it unmistakable when it's your turn as host */
+.host-banner {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; border-radius: var(--radius);
+  background: linear-gradient(135deg, #ffd84d, #ff9f1c);
+  color: #2a1500;
+  box-shadow: 0 0 0 3px rgba(255, 216, 77, 0.35), 0 8px 30px rgba(255, 170, 30, 0.45);
+  animation: hostGlow 1.6s ease-in-out infinite;
+}
+.host-banner-crown { font-size: 44px; line-height: 1; animation: crownBob 1.6s ease-in-out infinite; }
+.host-banner-title { font-size: 26px; font-weight: 900; }
+.host-banner-sub { font-size: 15px; font-weight: 700; opacity: 0.85; }
+@keyframes hostGlow {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 216, 77, 0.35), 0 8px 30px rgba(255, 170, 30, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 216, 77, 0.15), 0 8px 44px rgba(255, 170, 30, 0.75); }
+}
+@keyframes crownBob { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-3px); } }
+body.is-round-host::before {
+  background: radial-gradient(circle at 50% 0%, #7a4a00, #3a1466 45%, var(--bg1) 80%);
+}
+body.is-round-host .card { border-color: rgba(255, 216, 77, 0.45); }
