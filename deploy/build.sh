@@ -4,6 +4,7 @@
 set -e
 npm run build
 W=$(mktemp -d)
+chmod 755 "$W" # tar keeps this mode, and the service user must be able to enter the folder
 npx esbuild server.ts --bundle --platform=node --target=node20 --format=cjs \
   --external:next --external:socket.io --outfile="$W/server.js"
 cp -r .next "$W/"
