@@ -1,17 +1,18 @@
 /**
  * Plays a full "รู้จักเพื่อน" game with 4 bots (4 players x 3 turns = 12 rounds).
- * MODE=icebreak plays the same game with the "ละลายพฤติกรรม" questions.
+ * MODE=icebreak, love, blunder, school, money, future or choose plays the same game with other questions.
  * Usage: npm run simulate:friends   (server at http://localhost:3000)
  */
 import { io, type Socket } from 'socket.io-client';
 import { FRIEND_DECK } from '../lib/decks';
 import { NAME } from '../lib/tease';
 import { ICE_DECK } from '../lib/icebreak';
+import { GUESS_DECKS } from '../lib/more-guess';
 import type { Ack, ClientState } from '../lib/types';
 
 const URL = process.env.URL ?? 'http://localhost:3000';
 const MODE = process.env.MODE ?? 'friends';
-const DECK = MODE === 'icebreak' ? ICE_DECK : FRIEND_DECK;
+const DECK = { friends: FRIEND_DECK, icebreak: ICE_DECK, ...GUESS_DECKS }[MODE]!;
 const NAMES = ['A', 'B', 'C', 'D'];
 
 interface Bot { name: string; id: string; socket: Socket; state?: ClientState }

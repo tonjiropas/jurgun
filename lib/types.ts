@@ -1,7 +1,8 @@
 /** 'jurgun' is the game called รู้จักเพื่อน on screen. */
 export type GameId = 'jurgun' | 'spy' | 'dream' | 'word' | 'tea';
 
-export type Mode = 'classic' | 'friends' | 'tease' | 'icebreak' | 'odd' | 'fun' | 'joke';
+export type Mode = 'classic' | 'friends' | 'tease' | 'icebreak' | 'odd' | 'fun' | 'joke'
+  | 'love' | 'blunder' | 'school' | 'money' | 'future' | 'choose' | 'survive' | 'headline' | 'office' | 'party';
 
 /** Special cards. Every player gets one of each per game. */
 export type Card = 'cut' | 'bet';

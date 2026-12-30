@@ -219,6 +219,7 @@ input.code::placeholder { letter-spacing: 1px; }
 .subject-you { font-size: 17px; flex-shrink: 0; }
 .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mode-toggle button { background: var(--card); color: var(--text); box-shadow: none; border: 2px solid transparent; font-size: 16px; }
+.level-label { margin: -4px 0 12px; font-size: 14px; line-height: 1.5; }
 .mode-toggle button.on { border-color: #ffffff; background: rgba(255, 255, 255, 0.26); }
 
 /* friends mode: make it unmistakable when it's your turn as host */
