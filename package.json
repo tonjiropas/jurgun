@@ -9,6 +9,12 @@
     "start": "cross-env NODE_ENV=production tsx server.ts",
     "simulate": "tsx scripts/simulate.ts",
     "simulate:friends": "tsx scripts/simulate-friends.ts",
+    "simulate:tease": "tsx scripts/simulate-tease.ts",
+    "cards": "tsx scripts/cards/build.ts",
+    "simulate:dream": "tsx scripts/simulate-dream.ts",
+    "simulate:tea": "tsx scripts/simulate-tea.ts",
+    "simulate:word": "tsx scripts/simulate-word.ts",
+    "simulate:spy": "tsx scripts/simulate-spy.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

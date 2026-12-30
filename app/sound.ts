@@ -110,6 +110,37 @@ export const sfx = {
       { freq: 330, at: 0.75, dur: 0.6, type: 'sawtooth', gain: 0.07, slideTo: 300 },
     ]);
   },
+  /** the round's host is introduced */
+  host() {
+    play([
+      { freq: 587, dur: 0.12, type: 'triangle' },
+      { freq: 880, at: 0.12, dur: 0.3, type: 'triangle', gain: 0.2 },
+    ]);
+  },
+  /** scissors: two snips */
+  cut() {
+    play([
+      { freq: 2400, dur: 0.05, type: 'square', gain: 0.06, slideTo: 1200 },
+      { freq: 2600, at: 0.14, dur: 0.05, type: 'square', gain: 0.06, slideTo: 1200 },
+      { freq: 420, at: 0.4, dur: 0.35, type: 'sine', gain: 0.14, slideTo: 110 },
+    ]);
+  },
+  /** dice rolling on a table */
+  dice() {
+    play([0, 0.1, 0.19, 0.3, 0.45].map((at, i) => ({ freq: 300 + (i % 2) * 90, at, dur: 0.05, type: 'square' as const, gain: 0.09 })));
+  },
+  /** podium place shown: 0 first, then higher */
+  place(n: number) {
+    play([{ freq: 330 + n * 110, dur: 0.25, type: 'triangle', gain: 0.2 }]);
+  },
+  /** scoreboard counting; the pitch climbs with `t` from 0 to 1 */
+  count(t: number) {
+    play([{ freq: 500 + 500 * t, dur: 0.05, type: 'triangle', gain: 0.08 }]);
+  },
+  /** scoreboard rows change places */
+  slide() {
+    play([{ freq: 330, dur: 0.35, type: 'triangle', gain: 0.14, slideTo: 880 }]);
+  },
   /** emoji reaction pop */
   pop() {
     play([{ freq: 600, dur: 0.08, type: 'sine', gain: 0.15, slideTo: 1200 }]);
