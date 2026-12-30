@@ -33,6 +33,7 @@ async function main() {
     const socket = io(URL, { transports: ['websocket'], forceNew: true });
     const b: Bot = { name, id: `fbot-${i}-${Math.random().toString(36).slice(2, 10)}`, socket };
     socket.on('state', (s: ClientState) => (b.state = s));
+    socket.on('disconnect', (why) => why !== 'io client disconnect' && console.log(`  !!  ${name} lost the connection: ${why}`));
     return b;
   });
   await Promise.all(bots.map((b) => new Promise((r) => b.socket.on('connect', () => r(null)))));
@@ -108,7 +109,9 @@ async function main() {
 
     for (const b of others) {
       if (!v.voters!.includes(b.id)) continue;
-      const opts = b.state!.options!.filter((o) => !o.mine && !o.cut);
+      // on a real network each player's update arrives at its own moment
+      const own = await waitFor(b, (s) => s.phase === 'vote' && s.round === round);
+      const opts = own.options!.filter((o) => !o.mine && !o.cut);
       const pick = opts[Math.floor(Math.random() * opts.length)];
       assert((await emit(b, 'vote', { optionId: pick.id })).ok, `${b.name} voted "${pick.text}"`);
     }
