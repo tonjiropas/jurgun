@@ -2,31 +2,21 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Card, ClientState, Mode, PublicPlayer, RevealOption, VoteOption } from '@/lib/types';
+import { MODES, modeInfo } from '@/lib/modes';
 import { NAME } from '@/lib/tease';
 import { AnimatedScores, Avatar, calm, LobbyTop, Podium, ScoreList, signed, Timer, Waiting, type Send } from './shared';
 import { awardNames, drawSummary } from './summary';
 import { sfx } from './sound';
 
-/** รู้จักเพื่อน and ละลายพฤติกรรม are the same game with different questions. */
-const isFriendsMode = (state: ClientState) => state.settings.mode === 'friends' || state.settings.mode === 'icebreak';
-
-/** The mode picker, in the order shown. */
-const MODE_BUTTONS: [mode: Mode, emoji: string, name: string][] = [
-  ['friends', '🫶', 'รู้จักเพื่อน'],
-  ['tease', '😜', 'แซวเพื่อน'],
-  ['icebreak', '🧊', 'ละลายพฤติกรรม'],
-  ['odd', '🤪', 'คำถามแปลก'],
-  ['fun', '🥳', 'คำถามสนุก'],
-  ['joke', '🤣', 'คำถามตลก'],
-  ['classic', '🎭', 'คลาสสิก'],
-];
-const modeEmoji = (mode: Mode) => MODE_BUTTONS.find(([m]) => m === mode)?.[1];
-
-/** แซวเพื่อน, คำถามแปลก, คำถามสนุก and คำถามตลก: no right answer, everyone votes for a favourite. */
-const isVotingMode = (state: ClientState) => ['tease', 'odd', 'fun', 'joke'].includes(state.settings.mode);
+/** One player answers truthfully each round and the others guess. */
+const isFriendsMode = (state: ClientState) => modeInfo(state.settings.mode).kind === 'guess';
+/** No right answer: everyone votes for a favourite. */
+const isVotingMode = (state: ClientState) => modeInfo(state.settings.mode).kind === 'vote';
+const modeEmoji = (mode: Mode) => modeInfo(mode).emoji;
 
 export function HowToPlay({ mode }: { mode?: Mode }) {
-  if (mode === 'tease' || mode === 'odd' || mode === 'fun' || mode === 'joke') {
+  const info = mode && modeInfo(mode);
+  if (info?.kind === 'vote') {
     return (
       <details className="card small">
         <summary style={{ fontWeight: 800, cursor: 'pointer' }}>วิธีเล่น</summary>
@@ -38,8 +28,8 @@ export function HowToPlay({ mode }: { mode?: Mode }) {
             </>
           ) : (
             <>
-              <li>ทุกคนได้{mode === 'joke' ? 'มุกที่เว้นช่องว่างไว้' : mode === 'odd' ? 'คำถามหลุดโลก' : 'คำถามฮา ๆ ในชีวิตประจำวัน'}ข้อเดียวกัน ในคำถามมีชื่อเพื่อนหนึ่งคน ผลัดกันเป็นตัวเอก</li>
-              <li>{mode === 'joke' ? 'เติมช่องว่างให้ฮาที่สุด' : 'ตอบให้ฮาหรือแปลกที่สุด'} ไม่มีคำตอบที่ถูกหรือผิด</li>
+              <li>ทุกคนได้{info.what}ข้อเดียวกัน ในคำถามมีชื่อเพื่อนหนึ่งคน ผลัดกันเป็นตัวเอก</li>
+              <li>{info.blank ? 'เติมช่องว่างให้ฮาที่สุด' : 'ตอบให้ฮาหรือแปลกที่สุด'} ไม่มีคำตอบที่ถูกหรือผิด</li>
             </>
           )}
           <li>คำตอบขึ้นมาโดยไม่บอกว่าใครเขียน โหวตข้อที่ชอบที่สุด (โหวตของตัวเองไม่ได้)</li>
@@ -57,7 +47,7 @@ export function HowToPlay({ mode }: { mode?: Mode }) {
         <li>คำตอบหลอกทั้งหมดจะถูกปนกับคำตอบจริง โหวตข้อที่คิดว่าจริง</li>
         <li>ตอบถูก: <b>+1000</b> เพื่อนหลงเชื่อคำตอบหลอกของคุณ คนละ <b>+500</b></li>
         <li>ทุกคนมีการ์ดพิเศษ 2 ใบ ใช้ได้ใบละครั้งต่อเกมตอนโหวต: <b>✂️ ตัดตัวหลอก</b> ตัดคำตอบผิดออกหนึ่งข้อ และ <b>🎲 เดิมพันสองเท่า</b> ทายถูกได้ +2000 ทายผิดเสีย 1000</li>
-        {!mode && <li>ในห้องรอเลือกโหมดได้: <b>รู้จักเพื่อน</b> <b>แซวเพื่อน</b> <b>ละลายพฤติกรรม</b> <b>คำถามแปลก</b> <b>คำถามสนุก</b> <b>คำถามตลก</b> หรือ <b>คลาสสิก</b></li>}
+        {!mode && <li>ในห้องรอเลือกได้ {MODES.length} โหมด ตัวเลขในวงเล็บหลังชื่อโหมดคือความยาก 1 คิดง่ายที่สุด 10 คิดยากที่สุด</li>}
       </ol>
     </details>
   );
@@ -172,25 +162,14 @@ function Lobby({ state, send, isHost }: { state: ClientState; send: Send; isHost
 
       <div className="card">
         <h2>โหมดเกม</h2>
+        <p className="level-label">ตัวเลขใน ( ) คือความยาก: <b>1</b> คิดง่ายที่สุด · <b>10</b> คิดยากที่สุด</p>
         <div className="mode-toggle">
-          {MODE_BUTTONS.map(([mode, emoji, name]) => (
-            <button key={mode} className={state.settings.mode === mode ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode })}><span>{emoji}</span>{name}</button>
+          {MODES.map(({ id, emoji, name, level }) => (
+            <button key={id} className={state.settings.mode === id ? 'on' : ''} disabled={!isHost} onClick={() => send('settings', { mode: id })}><span>{emoji}</span>{name} ({level})</button>
           ))}
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          {state.settings.mode === 'classic'
-            ? 'ทุกคนแต่งคำตอบหลอกให้คำถามความรู้แปลก ๆ แล้วทายว่าข้อไหนจริง'
-            : state.settings.mode === 'tease'
-            ? 'คำถามแต่ละข้อมีชื่อเพื่อนในห้องหนึ่งคน ทุกคนแต่งคำตอบแซว แล้วโหวตข้อที่ชอบที่สุดโดยยังไม่รู้ว่าใครเขียน'
-            : state.settings.mode === 'joke'
-            ? 'มุกที่เล่าค้างไว้ โดยมีเพื่อนในห้องเป็นตัวเอก ทุกคนเติมช่องว่างให้ฮาที่สุด แล้วโหวตข้อที่ชอบที่สุดโดยยังไม่รู้ว่าใครเขียน'
-            : state.settings.mode === 'fun'
-            ? 'เรื่องฮาในชีวิตประจำวัน โดยมีเพื่อนในห้องเป็นตัวเอก ทุกคนตอบข้อเดียวกัน แล้วโหวตข้อที่ชอบที่สุดโดยยังไม่รู้ว่าใครเขียน'
-            : state.settings.mode === 'odd'
-            ? 'คำถามหลุดโลกที่มีเพื่อนในห้องเป็นตัวเอก ทุกคนตอบข้อเดียวกัน ตอบให้ฮาที่สุด แล้วโหวตข้อที่ชอบที่สุดโดยยังไม่รู้ว่าใครเขียน'
-            : state.settings.mode === 'icebreak'
-            ? 'คำถามเบา ๆ สำหรับกลุ่มที่เพิ่งรู้จักกัน ผลัดกันเป็น host ตอบเรื่องตัวเองตามจริง คนอื่นแต่งคำตอบหลอก แล้วทายว่าข้อไหนคือคำตอบของ host'
-            : 'ผลัดกันเป็น host ทีละคน host ตอบคำถามเกี่ยวกับตัวเองตามจริง คนอื่นแต่งคำตอบหลอก (มีบอทช่วยหลอกอีกข้อ) แล้วทายว่าข้อไหนคือคำตอบของ host'}
+          {modeInfo(state.settings.mode).about}
         </p>
       </div>
 
@@ -313,7 +292,7 @@ function AnswerPhase({ state, send, deadline, isHost }: { state: ClientState; se
                 ? `แต่งคำตอบที่ฟังดูเหมือน ${subject?.name ?? 'host'} ตอบเอง เพื่อหลอกเพื่อน ๆ`
                 : voting
                   ? state.settings.mode !== 'tease'
-                    ? `${state.settings.mode === 'joke' ? 'เติมช่องว่างให้ฮาที่สุด' : 'ตอบให้ฮาที่สุด'} ไม่มีใครรู้ว่าใครเขียนจนกว่าจะโหวตเสร็จ`
+                    ? `${modeInfo(state.settings.mode).blank ? 'เติมช่องว่างให้ฮาที่สุด' : 'ตอบให้ฮาที่สุด'} ไม่มีใครรู้ว่าใครเขียนจนกว่าจะโหวตเสร็จ`
                     : state.targetId === state.you
                     ? 'ข้อนี้ถามถึงคุณ แซวตัวเองให้เพื่อนขำได้เลย'
                     : `แต่งคำตอบแซว ${state.targetName ?? 'เพื่อน'} ให้ขำที่สุด ไม่มีใครรู้ว่าใครเขียนจนกว่าจะโหวตเสร็จ`

@@ -5,6 +5,9 @@ import { ICE_DECK, ICE_PICS } from './icebreak';
 import { FUN_DECK, FUN_PICS } from './fun';
 import { JOKE_DECK, JOKE_PICS } from './joke';
 import { ODD_DECK, ODD_PICS } from './odd';
+import { modeInfo } from './modes';
+import { GUESS_DECKS, GUESS_PICS } from './more-guess';
+import { VOTE_DECKS, VOTE_PICS } from './more-vote';
 import { TEASE_DECK, TEASE_PICS } from './tease';
 import { BaseRoom, shuffle } from './room';
 import { DreamRoom } from './dream';
@@ -29,9 +32,10 @@ const MODE_DECKS: Partial<Record<Mode, Deck>> = {
   odd: ODD_DECK,
   fun: FUN_DECK,
   joke: JOKE_DECK,
+  ...GUESS_DECKS,
+  ...VOTE_DECKS,
 };
-/** No right answer: everyone writes and votes for a favourite. */
-const VOTING_MODES: Mode[] = ['tease', 'odd', 'fun', 'joke'];
+const ALL_PICS: Record<string, string> = { ...PICS, ...TEASE_PICS, ...ICE_PICS, ...ODD_PICS, ...FUN_PICS, ...JOKE_PICS, ...GUESS_PICS, ...VOTE_PICS };
 export const MIN_PLAYERS = 2;
 /** voting modes: with two players there would be only one answer to vote for */
 export const MIN_VOTING = 3;
@@ -59,7 +63,7 @@ interface Stats {
 
 const newCards = (): Record<Card, boolean> => ({ cut: true, bet: true });
 
-/** "รู้จักเพื่อน": answer, bluff and vote, in seven modes. */
+/** "รู้จักเพื่อน": answer, bluff and vote, in the modes listed in modes.ts. */
 export class Room extends BaseRoom {
   readonly game = 'jurgun';
   phase: Phase = 'lobby';
@@ -187,14 +191,14 @@ export class Room extends BaseRoom {
     this.changed();
   }
 
-  /** One player per round answers truthfully and the others guess. Icebreaker is the same game with lighter questions. */
+  /** One player per round answers truthfully and the others guess. These modes differ only in their questions. */
   get isFriends() {
-    return this.settings.mode === 'friends' || this.settings.mode === 'icebreak';
+    return modeInfo(this.settings.mode).kind === 'guess';
   }
 
   /** No right answer: everyone writes and votes for a favourite. Each question names one player, in turn. */
   get isVoting() {
-    return VOTING_MODES.includes(this.settings.mode);
+    return modeInfo(this.settings.mode).kind === 'vote';
   }
 
   get totalRounds() {
@@ -510,7 +514,7 @@ export class Room extends BaseRoom {
     if (this.phase !== 'lobby' && this.question) {
       state.prompt = this.question.prompt;
       state.deckName = MODE_DECKS[this.settings.mode]?.name ?? findDeckName(this.question.id);
-      state.pic = PICS[this.question.id] ?? TEASE_PICS[this.question.id] ?? ICE_PICS[this.question.id] ?? ODD_PICS[this.question.id] ?? FUN_PICS[this.question.id] ?? JOKE_PICS[this.question.id];
+      state.pic = ALL_PICS[this.question.id];
       state.myAnswer = you === this.subjectId ? this.truth : this.answers.get(you);
     }
     if (this.phase === 'vote') {

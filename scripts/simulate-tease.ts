@@ -1,6 +1,6 @@
 /**
  * Plays a full "แซวเพื่อน" game with 4 bots (4 players x 2 questions = 8 rounds).
- * MODE=odd, fun or joke plays "คำถามแปลก", "คำถามสนุก" or "คำถามตลก", the same game with other questions.
+ * MODE=odd, fun, joke, survive, headline, office or party plays the same game with other questions.
  * Usage: npm run simulate:tease   (server at http://localhost:3000)
  */
 import { io, type Socket } from 'socket.io-client';
@@ -8,11 +8,12 @@ import { TEASE_DECK } from '../lib/tease';
 import { FUN_DECK } from '../lib/fun';
 import { JOKE_DECK } from '../lib/joke';
 import { ODD_DECK } from '../lib/odd';
+import { VOTE_DECKS } from '../lib/more-vote';
 import type { Ack, ClientState } from '../lib/types';
 
 const URL = process.env.URL ?? 'http://localhost:3000';
 const MODE = process.env.MODE ?? 'tease';
-const DECK = { tease: TEASE_DECK, odd: ODD_DECK, fun: FUN_DECK, joke: JOKE_DECK }[MODE]!;
+const DECK = { tease: TEASE_DECK, odd: ODD_DECK, fun: FUN_DECK, joke: JOKE_DECK, ...VOTE_DECKS }[MODE]!;
 const NAMES = ['A', 'B', 'C', 'D'];
 
 interface Bot { name: string; id: string; socket: Socket; state?: ClientState }
@@ -32,7 +33,7 @@ const same = (a: Record<string, number>, b: Record<string, number>) =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
 async function main() {
-  assert(DECK.questions.length === 50 && DECK.questions.every((q) => q.prompt.split('[ชื่อ]').length === 2), '50 questions, each with one place for the name');
+  assert(DECK.questions.length === (MODE in VOTE_DECKS ? 30 : 50) && DECK.questions.every((q) => q.prompt.split('[ชื่อ]').length === 2), `${DECK.questions.length} questions, each with one place for the name`);
   const bots: Bot[] = NAMES.map((name, i) => {
     const socket = io(URL, { transports: ['websocket'], forceNew: true });
     const b: Bot = { name, id: `tbot-${i}-${Math.random().toString(36).slice(2, 10)}`, socket };

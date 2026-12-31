@@ -22,7 +22,8 @@ which answer is the real one.
 - Players can add an optional profile photo, or pick an emoji (`lib/faces.ts`), on the name page or from the button at the top
   right during a game. The browser crops and shrinks it; the server keeps it in memory only
   while the player is in the room.
-- Seven modes: **รู้จักเพื่อน** (guess the round host's own answer), **ละลายพฤติกรรม** (the same game
+- 17 modes, listed with their difficulty (1 easiest to 10 hardest, shown after the name in the
+  picker) in `lib/modes.ts`: **รู้จักเพื่อน** (guess the round host's own answer), **ละลายพฤติกรรม** (the same game
   with light questions for people who have just met, `lib/icebreak.ts`), **คลาสสิก** (trivia),
   **คำถามแปลก** (`lib/odd.ts`: silly questions for everyone, played like แซวเพื่อน),
   **คำถามสนุก** (`lib/fun.ts`: the same with everyday situations),
@@ -30,6 +31,9 @@ which answer is the real one.
   **แซวเพื่อน** (`lib/tease.ts`): each question names one player, everyone writes an answer, the room
   votes for its favourite without seeing authors, and authors get **+500** per vote. It needs 3+
   players and has no truth, bot answer or special cards.
+- Ten of the modes have 30 questions each. Played like รู้จักเพื่อน (`lib/more-guess.ts`): **ความรัก**,
+  **วีรกรรมสุดเปิ่น**, **สมัยเรียน**, **เรื่องเงิน**, **ความฝันและอนาคต**, **เลือกอะไรดี**. Played like
+  คำถามแปลก (`lib/more-vote.ts`): **เอาตัวรอด**, **พาดหัวข่าว**, **ชีวิตออฟฟิศ**, **ปาร์ตี้ผู้ใหญ่**.
 
 ## สายลับอยู่ไหน
 
