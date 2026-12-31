@@ -95,6 +95,8 @@ export interface ClientState extends CommonState {
   targetId?: string;
   /** name that goes in the question: the friends-mode host or the player it is about (kept if they leave) */
   targetName?: string;
+  /** modes with turns: whose turns come after this one, in order, going round until the game ends */
+  upNext?: string[];
   /** ids of players expected to vote this round */
   voters?: string[];
   /** friends mode: players whose "fake" matched the host's answer exactly */

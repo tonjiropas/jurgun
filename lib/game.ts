@@ -70,6 +70,8 @@ export class Room extends BaseRoom {
   settings: Settings = { mode: 'friends', decks: DECKS.map((d) => d.id), rounds: 7, turns: 3 };
   /** friends mode: host rotation, fixed when the game starts */
   order: string[] = [];
+  /** where in the order the current turn is */
+  private turnAt = -1;
   subjectId?: string;
   /** voting modes: who the question is about */
   targetId?: string;
@@ -108,7 +110,11 @@ export class Room extends BaseRoom {
     this.cuts.delete(id);
     this.bets.delete(id);
     this.hands.delete(id);
-    this.order = this.order.filter((p) => p !== id);
+    const at = this.order.indexOf(id);
+    if (at < 0) return;
+    this.order.splice(at, 1);
+    // keep our place, so nobody after them loses a turn
+    if (at <= this.turnAt) this.turnAt -= 1;
   }
 
   // ---------- host controls ----------
@@ -138,6 +144,7 @@ export class Room extends BaseRoom {
     this.stats.clear();
     this.round = 0;
     this.order = this.activePlayers().map((p) => p.id);
+    this.turnAt = -1;
     this.nextRound();
     return { ok: true };
   }
@@ -205,6 +212,13 @@ export class Room extends BaseRoom {
     return this.isFriends || this.settings.mode === 'tease' ? Math.max(1, this.order.length) * this.settings.turns : this.settings.rounds;
   }
 
+  /** The turns still to come: a full loop of the order (at least 4 turns), or fewer near the end. */
+  private upNext() {
+    const n = this.order.length;
+    const count = n ? Math.max(0, Math.min(Math.max(n, 4), this.totalRounds - this.round)) : 0;
+    return Array.from({ length: count }, (_, i) => this.order[(this.turnAt + 1 + i) % n]);
+  }
+
   private skipRound() {
     this.options = [];
     this.gained = {};
@@ -229,7 +243,8 @@ export class Room extends BaseRoom {
   private nextRound() {
     this.round += 1;
     this.question = this.pickQuestion();
-    const turn = this.order.length ? this.order[(this.round - 1) % this.order.length] : undefined;
+    this.turnAt = this.order.length ? (this.turnAt + 1) % this.order.length : -1;
+    const turn = this.order[this.turnAt];
     this.subjectId = this.isFriends ? turn : undefined;
     this.targetId = this.isVoting ? turn : undefined;
     const named = this.subjectId ?? this.targetId;
@@ -510,6 +525,7 @@ export class Room extends BaseRoom {
       targetName: this.targetName,
       myCards: { ...(this.hands.get(you) ?? newCards()) },
     };
+    if ((this.isFriends || this.isVoting) && this.phase !== 'lobby' && this.phase !== 'final') state.upNext = this.upNext();
     if (this.deadline) state.timeLeft = Math.max(0, this.deadline - Date.now());
     if (this.phase !== 'lobby' && this.question) {
       state.prompt = this.question.prompt;

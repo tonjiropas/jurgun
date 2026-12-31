@@ -70,6 +70,8 @@ async function main() {
     const s = await waitFor(host, (s) => s.phase === 'answer' && s.round === round);
     const subject = byId(s.subjectId);
     assert(subject.name === NAMES[(round - 1) % 4], `round ${round}: host is ${subject.name} (rotation)`);
+    const coming = Array.from({ length: Math.min(4, 12 - round) }, (_, i) => NAMES[(round + i) % 4]);
+    assert(s.upNext!.map((id) => byId(id).name).join() === coming.join(), `up next: ${coming.join(' ') || 'nobody, last turn'}`);
     console.log(`      ${round}. ${s.prompt}`);
     if (!s.prompt!.includes(NAME) || s.targetName !== subject.name) throw new Error('FAIL: the question does not name the host');
     if (!DECK.questions.some((q) => q.prompt === s.prompt) || s.deckName !== DECK.name || !s.pic) throw new Error('FAIL: question from the wrong deck');
