@@ -12,8 +12,12 @@ import { SCENES as FIRST } from './scenes';
 import { SECOND_LOOKS } from './second-looks';
 import { DEEPER } from './scenes-101';
 import { DEEPER_STILL } from './scenes-149';
+import { MARKETS } from './scenes-201';
+import { ROOFTOPS } from './scenes-226';
+import { WORKSHOPS } from './scenes-251';
+import { WONDERS } from './scenes-276';
 
-const SCENES = [...FIRST, ...DEEPER, ...DEEPER_STILL];
+const SCENES = [...FIRST, ...DEEPER, ...DEEPER_STILL, ...MARKETS, ...ROOFTOPS, ...WORKSHOPS, ...WONDERS];
 
 const out = new URL('../../public/cards/', import.meta.url).pathname;
 const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((f) => f && existsSync(f));

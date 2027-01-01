@@ -2,8 +2,8 @@ import { BaseRoom, shuffle } from './room';
 import { cleanInput } from './text';
 import type { Ack, DreamCard, DreamPhase, DreamSettings, DreamState } from './types';
 
-/** public/cards/1.webp to 200.webp, drawn by scripts/cards */
-export const CARD_COUNT = 200;
+/** public/cards/1.webp to 300.webp, drawn by scripts/cards */
+export const CARD_COUNT = 300;
 export const HAND_SIZE = 6;
 export const DREAM_MIN_PLAYERS = 3;
 export const CLUE_MS = 150_000;

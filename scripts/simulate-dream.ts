@@ -73,7 +73,7 @@ function keepsHand() {
 }
 
 async function main() {
-  assert(Array.from({ length: CARD_COUNT }, (_, i) => existsSync(new URL(`../public/cards/${i + 1}.webp`, import.meta.url))).every(Boolean), '200 pictures');
+  assert(Array.from({ length: CARD_COUNT }, (_, i) => existsSync(new URL(`../public/cards/${i + 1}.webp`, import.meta.url))).every(Boolean), 'every picture exists');
   cards();
   keepsHand();
   const bots = ['A', 'B', 'C', 'D', 'E'].map((n) => new Bot<DreamState>(n));
