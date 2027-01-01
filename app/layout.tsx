@@ -7,8 +7,8 @@ import '@fontsource/sarabun/800.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Jurgun: เกมปาร์ตี้แต่งคำตอบหลอกเพื่อน',
-  description: 'แต่งคำตอบหลอก ตบตาเพื่อน แล้วหาคำตอบจริงให้เจอ',
+  title: 'Jurgun: เกมปาร์ตี้เล่นกับเพื่อน',
+  description: 'รู้จักเพื่อน สายลับอยู่ไหน ใบ้ฝัน และคำต้องห้าม เลือกเกมแล้วชวนเพื่อนมาเล่น',
 };
 
 export const viewport: Viewport = {

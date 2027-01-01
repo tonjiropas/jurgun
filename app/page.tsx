@@ -1,5 +1,5 @@
-import Jurgun from './Jurgun';
+import App from './App';
 
 export default function Page() {
-  return <Jurgun />;
+  return <App />;
 }

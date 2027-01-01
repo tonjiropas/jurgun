@@ -1,26 +1,42 @@
-import { DECKS, FRIEND_DECK, findDeckName, type Question } from './decks';
+import { DECKS, FRIEND_DECK, findDeckName, type Deck, type Question } from './decks';
 import { cleanInput, normalize } from './text';
 import { PICS } from './pics';
-import type { Ack, ClientState, Phase, PublicPlayer, RevealOption, Settings } from './types';
+import { ICE_DECK, ICE_PICS } from './icebreak';
+import { FUN_DECK, FUN_PICS } from './fun';
+import { JOKE_DECK, JOKE_PICS } from './joke';
+import { ODD_DECK, ODD_PICS } from './odd';
+import { TEASE_DECK, TEASE_PICS } from './tease';
+import { BaseRoom, shuffle } from './room';
+import { DreamRoom } from './dream';
+import { SpyRoom } from './spy';
+import { TeaRoom } from './tea';
+import { WordRoom } from './word';
+import type { Ack, Award, Card, ClientState, GameId, Mode, Phase, RevealOption, Settings } from './types';
 
 export const ANSWER_MS = 90_000;
 export const VOTE_MS = 45_000;
 export const POINTS_TRUTH = 1000;
 export const POINTS_FOOL = 500;
-export const MAX_PLAYERS = 12;
+/** voting modes: for each vote your answer gets */
+export const POINTS_LOVED = 500;
+/** "bet" card: a correct vote pays double, a wrong one costs this much */
+export const BET_LOSS = 1000;
+/** Modes with a question set of their own; classic mixes the decks the host picked. */
+const MODE_DECKS: Partial<Record<Mode, Deck>> = {
+  friends: FRIEND_DECK,
+  tease: TEASE_DECK,
+  icebreak: ICE_DECK,
+  odd: ODD_DECK,
+  fun: FUN_DECK,
+  joke: JOKE_DECK,
+};
+/** No right answer: everyone writes and votes for a favourite. */
+const VOTING_MODES: Mode[] = ['tease', 'odd', 'fun', 'joke'];
 export const MIN_PLAYERS = 2;
+/** voting modes: with two players there would be only one answer to vote for */
+export const MIN_VOTING = 3;
 export const BOT_ID = 'bot';
-export const REACTIONS = ['😂', '🤯', '👏', '🙈', '🔥'];
-
-const COLORS = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5', '#9bdeac', '#ffafcc', '#a0c4ff', '#e9c46a'];
-
-interface Player {
-  id: string;
-  name: string;
-  score: number;
-  connected: boolean;
-  color: string;
-}
+export const REACTIONS = ['👍'];
 
 interface Option {
   id: string;
@@ -30,23 +46,31 @@ interface Option {
   authors: string[];
 }
 
-function shuffle<T>(items: T[]): T[] {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+interface Stats {
+  /** times they found the truth, counted per round host in friends mode ('' in classic) */
+  found: Map<string, number>;
+  fooled: number;
+  fooledOthers: number;
+  /** voting modes: votes received, counted per voter */
+  loved: Map<string, number>;
+  /** voting modes: rounds where their answer was the room's favourite */
+  tops: number;
 }
 
-export class Room {
-  hostId = '';
-  players = new Map<string, Player>();
+const newCards = (): Record<Card, boolean> => ({ cut: true, bet: true });
+
+/** "รู้จักเพื่อน": answer, bluff and vote, in seven modes. */
+export class Room extends BaseRoom {
+  readonly game = 'jurgun';
   phase: Phase = 'lobby';
   settings: Settings = { mode: 'friends', decks: DECKS.map((d) => d.id), rounds: 7, turns: 3 };
   /** friends mode: host rotation, fixed when the game starts */
   order: string[] = [];
   subjectId?: string;
+  /** voting modes: who the question is about */
+  targetId?: string;
+  /** name that goes in the question: the friends-mode host or the teased player (kept if they leave) */
+  targetName?: string;
   truth?: string;
   matched = new Set<string>();
   /** optionId -> emoji -> player ids */
@@ -58,85 +82,29 @@ export class Room {
   options: Option[] = [];
   votes = new Map<string, string>();
   gained: Record<string, number> = {};
+  /** this round's "cut" cards: player id -> the wrong option removed for them */
+  cuts = new Map<string, string>();
+  /** this round's "bet" cards */
+  bets = new Set<string>();
+  /** whole-game tallies behind the end-of-game titles */
+  stats = new Map<string, Stats>();
   deadline?: number;
-  lastActive = Date.now();
-  private timer?: ReturnType<typeof setTimeout>;
+  /** special cards still in hand; everyone starts with one of each */
+  private hands = new Map<string, Record<Card, boolean>>();
 
-  constructor(public code: string, private onChange: (room: Room) => void) {}
-
-  private changed() {
-    this.lastActive = Date.now();
-    this.onChange(this);
+  private handOf(id: string) {
+    let h = this.hands.get(id);
+    if (!h) this.hands.set(id, (h = newCards()));
+    return h;
   }
 
-  // ---------- players ----------
-
-  join(id: string, rawName: string): Ack {
-    const existing = this.players.get(id);
-    if (existing) {
-      existing.connected = true;
-      if (!this.connectedHost()) this.hostId = id;
-      this.changed();
-      return { ok: true, code: this.code };
-    }
-    const name = cleanInput(rawName, 16);
-    if (!name) return { ok: false, error: 'ตั้งชื่อก่อนนะ' };
-    if (this.players.size >= MAX_PLAYERS) return { ok: false, error: 'ห้องนี้เต็มแล้ว' };
-    if ([...this.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) {
-      return { ok: false, error: 'มีคนในห้องใช้ชื่อนี้แล้ว' };
-    }
-    const used = new Set([...this.players.values()].map((p) => p.color));
-    const color = COLORS.find((c) => !used.has(c)) ?? COLORS[this.players.size % COLORS.length];
-    this.players.set(id, { id, name, score: 0, connected: true, color });
-    if (!this.hostId || !this.connectedHost()) this.hostId = id;
-    this.changed();
-    return { ok: true, code: this.code };
-  }
-
-  disconnect(id: string) {
-    const p = this.players.get(id);
-    if (!p) return;
-    p.connected = false;
-    if (this.hostId === id) {
-      const next = [...this.players.values()].find((q) => q.connected);
-      if (next) this.hostId = next.id;
-    }
-    this.checkAllDone();
-    this.changed();
-  }
-
-  /** Remove a player for good (they left, or the host kicked them). */
-  remove(id: string) {
-    if (!this.players.delete(id)) return;
+  protected forget(id: string) {
     this.answers.delete(id);
     this.votes.delete(id);
+    this.cuts.delete(id);
+    this.bets.delete(id);
+    this.hands.delete(id);
     this.order = this.order.filter((p) => p !== id);
-    if (this.hostId === id) {
-      const next = [...this.players.values()].find((q) => q.connected) ?? [...this.players.values()][0];
-      this.hostId = next?.id ?? '';
-    }
-    this.checkAllDone();
-    this.changed();
-  }
-
-  kick(by: string, target: string): Ack {
-    if (by !== this.hostId) return { ok: false, error: 'เฉพาะหัวห้องเท่านั้นที่ทำได้' };
-    if (by === target) return { ok: false, error: 'เตะตัวเองออกไม่ได้นะ' };
-    this.remove(target);
-    return { ok: true };
-  }
-
-  get isEmpty() {
-    return ![...this.players.values()].some((p) => p.connected);
-  }
-
-  private connectedHost() {
-    const h = this.players.get(this.hostId);
-    return h?.connected ? h : undefined;
-  }
-
-  private activePlayers() {
-    return [...this.players.values()].filter((p) => p.connected);
   }
 
   // ---------- host controls ----------
@@ -151,7 +119,7 @@ export class Room {
     }
     if (typeof s.rounds === 'number') this.settings.rounds = Math.max(1, Math.min(20, Math.round(s.rounds)));
     if (typeof s.turns === 'number') this.settings.turns = Math.max(1, Math.min(5, Math.round(s.turns)));
-    if (s.mode === 'classic' || s.mode === 'friends') this.settings.mode = s.mode;
+    if (s.mode && (s.mode === 'classic' || Object.hasOwn(MODE_DECKS, s.mode))) this.settings.mode = s.mode;
     this.changed();
     return { ok: true };
   }
@@ -160,7 +128,10 @@ export class Room {
     if (by !== this.hostId) return { ok: false, error: 'เฉพาะหัวห้องเท่านั้นที่เริ่มเกมได้' };
     if (this.phase !== 'lobby') return { ok: false, error: 'เกมเริ่มไปแล้ว' };
     if (this.activePlayers().length < MIN_PLAYERS) return { ok: false, error: `ต้องมีผู้เล่นอย่างน้อย ${MIN_PLAYERS} คน (3 คนขึ้นไปสนุกกว่า)` };
+    if (this.isVoting && this.activePlayers().length < MIN_VOTING) return { ok: false, error: `โหมดนี้ต้องมีผู้เล่นอย่างน้อย ${MIN_VOTING} คน` };
     for (const p of this.players.values()) p.score = 0;
+    this.hands.clear();
+    this.stats.clear();
     this.round = 0;
     this.order = this.activePlayers().map((p) => p.id);
     this.nextRound();
@@ -216,12 +187,18 @@ export class Room {
     this.changed();
   }
 
+  /** One player per round answers truthfully and the others guess. Icebreaker is the same game with lighter questions. */
   get isFriends() {
-    return this.settings.mode === 'friends';
+    return this.settings.mode === 'friends' || this.settings.mode === 'icebreak';
+  }
+
+  /** No right answer: everyone writes and votes for a favourite. Each question names one player, in turn. */
+  get isVoting() {
+    return VOTING_MODES.includes(this.settings.mode);
   }
 
   get totalRounds() {
-    return this.isFriends ? Math.max(1, this.order.length) * this.settings.turns : this.settings.rounds;
+    return this.isFriends || this.settings.mode === 'tease' ? Math.max(1, this.order.length) * this.settings.turns : this.settings.rounds;
   }
 
   private skipRound() {
@@ -231,8 +208,9 @@ export class Room {
   }
 
   private pickQuestion(): Question {
-    const pool = this.isFriends
-      ? FRIEND_DECK.questions
+    const deck = MODE_DECKS[this.settings.mode];
+    const pool = deck
+      ? deck.questions
       : DECKS.filter((d) => this.settings.decks.includes(d.id)).flatMap((d) => d.questions);
     let fresh = pool.filter((q) => !this.used.has(q.id));
     if (fresh.length === 0) {
@@ -247,12 +225,18 @@ export class Room {
   private nextRound() {
     this.round += 1;
     this.question = this.pickQuestion();
-    this.subjectId = this.isFriends && this.order.length ? this.order[(this.round - 1) % this.order.length] : undefined;
+    const turn = this.order.length ? this.order[(this.round - 1) % this.order.length] : undefined;
+    this.subjectId = this.isFriends ? turn : undefined;
+    this.targetId = this.isVoting ? turn : undefined;
+    const named = this.subjectId ?? this.targetId;
+    this.targetName = named && this.players.get(named)?.name;
     this.truth = undefined;
     this.matched.clear();
     this.reactions.clear();
     this.answers.clear();
     this.votes.clear();
+    this.cuts.clear();
+    this.bets.clear();
     this.options = [];
     this.gained = {};
     this.setPhase('answer', ANSWER_MS);
@@ -263,7 +247,7 @@ export class Room {
     if (!this.players.has(id)) return { ok: false, error: 'คุณไม่ได้อยู่ในห้องนี้' };
     const text = cleanInput(raw, 60);
     if (!text) return { ok: false, error: 'พิมพ์คำตอบเนียน ๆ ก่อนสิ' };
-    if (this.isFriends) {
+    if (this.isVoting || this.isFriends) {
       if (id === this.subjectId) this.truth = text;
       else this.answers.set(id, text);
       this.checkAllDone();
@@ -283,6 +267,7 @@ export class Room {
 
   private startVote() {
     if (!this.question) return;
+    if (this.isVoting && this.answers.size === 0) return this.skipRound();
     const truthText = this.isFriends ? this.truth ?? '' : this.question.answer;
     const truthKey = normalize(truthText);
     const byText = new Map<string, Option>();
@@ -304,7 +289,8 @@ export class Room {
       });
       if (decoy) byText.set(normalize(decoy), { id: '', text: decoy, isTruth: false, isBot: true, authors: [BOT_ID] });
     }
-    const all = shuffle([...byText.values(), { id: '', text: truthText, isTruth: true, authors: [] }]);
+    const truth: Option[] = this.isVoting ? [] : [{ id: '', text: truthText, isTruth: true, authors: [] }];
+    const all = shuffle([...byText.values(), ...truth]);
     all.forEach((o, i) => (o.id = `o${i}`));
     this.options = all;
     this.setPhase('vote', VOTE_MS);
@@ -318,8 +304,31 @@ export class Room {
     const opt = this.options.find((o) => o.id === optionId);
     if (!opt) return { ok: false, error: 'ไม่มีคำตอบนี้' };
     if (opt.authors.includes(id)) return { ok: false, error: 'โหวตคำตอบของตัวเองไม่ได้นะ!' };
+    if (this.cuts.get(id) === optionId) return { ok: false, error: 'ข้อนี้โดนการ์ดตัดออกไปแล้ว' };
     this.votes.set(id, optionId);
     this.checkAllDone();
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Play a special card while voting. "cut" is final; "bet" can be taken back until the reveal. */
+  playCard(id: string, card: string): Ack {
+    if (this.isVoting) return { ok: false, error: 'โหมดนี้ไม่มีการ์ดพิเศษ' };
+    if (this.phase !== 'vote') return { ok: false, error: 'ใช้การ์ดได้ตอนโหวตเท่านั้น' };
+    if (!this.players.has(id) || !this.voterIds().includes(id)) return { ok: false, error: 'ตานี้คุณไม่ได้โหวต เก็บการ์ดไว้ใช้ตาอื่นนะ' };
+    if (card !== 'cut' && card !== 'bet') return { ok: false, error: 'ไม่มีการ์ดนี้' };
+    const hand = this.handOf(id);
+    if (!hand[card]) return { ok: false, error: 'คุณใช้การ์ดนี้ไปแล้ว' };
+    if (card === 'bet') {
+      if (!this.bets.delete(id)) this.bets.add(id);
+    } else {
+      const wrong = this.options.filter((o) => !o.isTruth && !o.authors.includes(id));
+      if (wrong.length === 0) return { ok: false, error: 'ตานี้ไม่มีคำตอบผิดให้ตัด เก็บการ์ดไว้ก่อนนะ' };
+      const cut = shuffle(wrong)[0];
+      hand.cut = false;
+      this.cuts.set(id, cut.id);
+      if (this.votes.get(id) === cut.id) this.votes.delete(id);
+    }
     this.changed();
     return { ok: true };
   }
@@ -349,19 +358,106 @@ export class Room {
       if (!this.players.has(pid)) return;
       gained[pid] = (gained[pid] ?? 0) + pts;
     };
-    for (const pid of this.matched) add(pid, POINTS_TRUTH);
+    const found = (pid: string) => {
+      const f = this.statsOf(pid).found;
+      const about = this.subjectId ?? '';
+      f.set(about, (f.get(about) ?? 0) + 1);
+    };
+    for (const pid of this.matched) {
+      add(pid, POINTS_TRUTH);
+      found(pid);
+    }
     for (const [voter, optId] of this.votes) {
       const opt = this.options.find((o) => o.id === optId);
       if (!opt) continue;
-      if (opt.isTruth) add(voter, POINTS_TRUTH);
-      else opt.authors.filter((a) => a !== voter).forEach((a) => add(a, POINTS_FOOL));
+      if (this.isVoting) {
+        for (const a of opt.authors) {
+          add(a, POINTS_LOVED);
+          const loved = this.statsOf(a).loved;
+          loved.set(voter, (loved.get(voter) ?? 0) + 1);
+        }
+        continue;
+      }
+      if (opt.isTruth) found(voter);
+      else {
+        this.statsOf(voter).fooled += 1;
+        for (const a of opt.authors) if (a !== BOT_ID && a !== voter) this.statsOf(a).fooledOthers += 1;
+      }
+      const bet = this.bets.has(voter);
+      if (opt.isTruth) add(voter, bet ? POINTS_TRUTH * 2 : POINTS_TRUTH);
+      else if (bet) add(voter, -BET_LOSS);
+      if (!opt.isTruth) opt.authors.filter((a) => a !== voter).forEach((a) => add(a, POINTS_FOOL));
+    }
+    if (this.isVoting) for (const o of this.favourites()) for (const a of o.authors) this.statsOf(a).tops += 1;
+    for (const pid of [...this.bets]) {
+      // no vote, no bet: the card goes back to the player's hand
+      if (this.votes.has(pid)) this.handOf(pid).bet = false;
+      else this.bets.delete(pid);
     }
     for (const [pid, pts] of Object.entries(gained)) this.players.get(pid)!.score += pts;
     this.gained = gained;
     this.setPhase('reveal');
   }
 
-  private checkAllDone() {
+  /** voting modes: the answers with the most votes (none if nobody voted) */
+  private favourites(): Option[] {
+    const count = (o: Option) => [...this.votes.values()].filter((v) => v === o.id).length;
+    const most = Math.max(0, ...this.options.map(count));
+    return most ? this.options.filter((o) => count(o) === most) : [];
+  }
+
+  private statsOf(id: string): Stats {
+    let s = this.stats.get(id);
+    if (!s) this.stats.set(id, (s = { found: new Map(), fooled: 0, fooledOthers: 0, loved: new Map(), tops: 0 }));
+    return s;
+  }
+
+  private awards(): Award[] {
+    const ids = [...this.players.keys()];
+    const list: Award[] = [];
+    const best = (entries: { who: string[]; n: number }[]) => {
+      const n = Math.max(0, ...entries.map((e) => e.n));
+      return { n, winners: n ? entries.filter((e) => e.n === n).map((e) => e.who) : [] };
+    };
+    const give = (award: Omit<Award, 'detail' | 'winners'>, detail: (n: number) => string, entries: { who: string[]; n: number }[]) => {
+      const { n, winners } = best(entries);
+      if (n) list.push({ ...award, detail: detail(n), winners });
+    };
+    const each = (count: (s: Stats) => number) => ids.map((id) => ({ who: [id], n: count(this.statsOf(id)) }));
+    const totalFound = (s: Stats) => [...s.found.values()].reduce((a, b) => a + b, 0);
+
+    if (this.isVoting) {
+      const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+      give({ id: 'loved', emoji: '😂', title: 'ขวัญใจมุกฮา' }, (n) => `ได้โหวตรวม ${n} ครั้ง`, each((s) => sum(s.loved)));
+      give({ id: 'top', emoji: '🔥', title: 'เจ้าของมุกเด็ด' }, (n) => `มุกได้ที่ 1 ของตา ${n} ครั้ง`, each((s) => s.tops));
+      const fans = ids.flatMap((a, i) =>
+        ids.slice(i + 1).map((b) => ({
+          who: [a, b],
+          n: (this.statsOf(a).loved.get(b) ?? 0) + (this.statsOf(b).loved.get(a) ?? 0),
+        })),
+      );
+      give({ id: 'fans', emoji: '💞', title: 'คู่ฮาเส้นเดียวกัน' }, (n) => `โหวตให้กันรวม ${n} ครั้ง`, fans);
+      return list;
+    }
+
+    if (this.isFriends) give({ id: 'knows', emoji: '🫶', title: 'รู้ใจเพื่อนที่สุด' }, (n) => `ทายใจเพื่อนถูก ${n} ครั้ง`, each(totalFound));
+    else give({ id: 'knows', emoji: '🎯', title: 'ตาแหลมที่สุด' }, (n) => `หาคำตอบจริงเจอ ${n} ครั้ง`, each(totalFound));
+    give({ id: 'liar', emoji: '🎭', title: 'จอมหลอก' }, (n) => `หลอกเพื่อนสำเร็จ ${n} ครั้ง`, each((s) => s.fooledOthers));
+    give({ id: 'fooled', emoji: '🙈', title: 'โดนหลอกบ่อยสุด' }, (n) => `หลงเชื่อไป ${n} ครั้ง`, each((s) => s.fooled));
+    // with two players there is only one possible pair
+    if (this.isFriends && ids.length > 2) {
+      const pairs = ids.flatMap((a, i) =>
+        ids.slice(i + 1).map((b) => ({
+          who: [a, b],
+          n: (this.statsOf(a).found.get(b) ?? 0) + (this.statsOf(b).found.get(a) ?? 0),
+        })),
+      );
+      give({ id: 'pair', emoji: '💞', title: 'คู่ที่รู้จักกันดีที่สุด' }, (n) => `ทายใจกันถูกรวม ${n} ครั้ง`, pairs);
+    }
+    return list;
+  }
+
+  protected checkAllDone() {
     const active = this.activePlayers();
     if (active.length === 0) return;
     const writers = active.filter((p) => p.id !== this.subjectId);
@@ -369,34 +465,33 @@ export class Room {
     if (this.phase === 'answer' && answersIn) {
       // defer so the triggering submit's ack/state goes out first
       setTimeout(() => this.phase === 'answer' && this.startVote(), 600);
-    } else if (this.phase === 'vote' && this.voterIds().every((id) => this.votes.has(id))) {
-      setTimeout(() => this.phase === 'vote' && this.startReveal(), 600);
+    } else if (this.phase === 'vote' && this.allVoted()) {
+      // check again when it fires: a "cut" card can take a vote back in the meantime
+      setTimeout(() => this.phase === 'vote' && this.allVoted() && this.startReveal(), 600);
     }
+  }
+
+  private allVoted() {
+    return this.voterIds().every((id) => this.votes.has(id));
   }
 
   private voterIds() {
     return this.activePlayers()
       .map((p) => p.id)
-      .filter((id) => id !== this.subjectId && !this.matched.has(id));
-  }
-
-  dispose() {
-    clearTimeout(this.timer);
+      .filter((id) => id !== this.subjectId && !this.matched.has(id))
+      // voting modes: someone whose own answer is the only one has nothing to vote for
+      .filter((id) => !this.isVoting || this.options.some((o) => !o.authors.includes(id)));
   }
 
   // ---------- views ----------
 
   viewFor(you: string): ClientState {
-    const players: PublicPlayer[] = [...this.players.values()].map((p) => ({
-      id: p.id,
-      name: p.name,
-      score: p.score,
-      connected: p.connected,
-      color: p.color,
-      submitted: this.answers.has(p.id) || (p.id === this.subjectId && !!this.truth),
-      voted: this.votes.has(p.id),
+    const players = this.publicPlayers((id) => ({
+      submitted: this.answers.has(id) || (id === this.subjectId && !!this.truth),
+      voted: this.votes.has(id),
     }));
     const state: ClientState = {
+      game: this.game,
       code: this.code,
       phase: this.phase,
       you,
@@ -407,27 +502,33 @@ export class Room {
       round: this.round,
       totalRounds: this.totalRounds,
       subjectId: this.subjectId,
+      targetId: this.targetId,
+      targetName: this.targetName,
+      myCards: { ...(this.hands.get(you) ?? newCards()) },
     };
     if (this.deadline) state.timeLeft = Math.max(0, this.deadline - Date.now());
     if (this.phase !== 'lobby' && this.question) {
       state.prompt = this.question.prompt;
-      state.deckName = findDeckName(this.question.id);
-      state.pic = PICS[this.question.id];
+      state.deckName = MODE_DECKS[this.settings.mode]?.name ?? findDeckName(this.question.id);
+      state.pic = PICS[this.question.id] ?? TEASE_PICS[this.question.id] ?? ICE_PICS[this.question.id] ?? ODD_PICS[this.question.id] ?? FUN_PICS[this.question.id] ?? JOKE_PICS[this.question.id];
       state.myAnswer = you === this.subjectId ? this.truth : this.answers.get(you);
     }
     if (this.phase === 'vote') {
-      state.options = this.options.map((o) => ({ id: o.id, text: o.text, mine: o.authors.includes(you) }));
+      state.options = this.options.map((o) => ({ id: o.id, text: o.text, mine: o.authors.includes(you), cut: this.cuts.get(you) === o.id }));
+      state.myBet = this.bets.has(you);
       state.myVote = this.votes.get(you);
       state.voters = this.voterIds();
       state.matched = [...this.matched];
     }
     if (this.phase === 'reveal' || this.phase === 'scores' || this.phase === 'final') {
       const voters = (oid: string) => [...this.votes].filter(([, v]) => v === oid).map(([pid]) => pid);
+      const favourites = this.isVoting ? this.favourites() : [];
       const reveal: RevealOption[] = this.options.map((o) => ({
         id: o.id,
         text: o.text,
         isTruth: o.isTruth,
         isBot: o.isBot,
+        top: favourites.includes(o),
         authors: o.authors,
         voters: voters(o.id),
         reactions: REACTIONS.map((emoji) => {
@@ -439,6 +540,8 @@ export class Room {
       reveal.sort((a, b) => Number(a.isTruth) - Number(b.isTruth) || a.voters.length - b.voters.length);
       state.reveal = reveal;
       state.gained = this.gained;
+      state.bets = [...this.bets];
+      if (this.phase === 'final') state.awards = this.awards();
       state.myVote = this.votes.get(you);
       state.matched = [...this.matched];
     }
@@ -446,19 +549,29 @@ export class Room {
   }
 }
 
+const ROOMS: Record<GameId, new (code: string, onChange: (room: BaseRoom) => void) => BaseRoom> = {
+  jurgun: Room,
+  spy: SpyRoom,
+  dream: DreamRoom,
+  word: WordRoom,
+  tea: TeaRoom,
+};
+
+export const isGame = (g: unknown): g is GameId => typeof g === 'string' && Object.hasOwn(ROOMS, g);
+
 export class RoomManager {
-  rooms = new Map<string, Room>();
-  constructor(private onChange: (room: Room) => void) {
+  rooms = new Map<string, BaseRoom>();
+  constructor(private onChange: (room: BaseRoom) => void) {
     setInterval(() => this.sweep(), 60_000).unref?.();
   }
 
-  create(): Room {
+  create(game: GameId = 'jurgun'): BaseRoom {
     // 4-digit numeric code, easy to type on any phone keyboard
     let code = '';
     do {
       code = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
     } while (this.rooms.has(code));
-    const room = new Room(code, this.onChange);
+    const room = new ROOMS[game](code, this.onChange);
     this.rooms.set(code, room);
     return room;
   }

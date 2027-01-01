@@ -1,5 +1,8 @@
 # Jurgun
 
+Five party games in one app, picked on the first page: **รู้จักเพื่อน** (the bluffing game described
+below), **สายลับอยู่ไหน**, **ใบ้ฝัน**, **คำต้องห้าม** and **ชาเย็น**. Each room plays one game; a room code works from anywhere.
+
 > หน้าจอและชุดคำถามทั้งหมดเป็นภาษาไทย (เวอร์ชันภาษาอังกฤษเดิมอยู่ที่ git tag `english-v1`)
 >
 > **เล่นบน Mac (Wi-Fi เดียวกัน):** ติดตั้ง Node.js จาก https://nodejs.org ก่อน แล้วดับเบิลคลิก `เริ่มเกม.command` (ครั้งแรกถ้า Mac เตือน ให้คลิกขวา → Open) เกมจะเปิดในเบราว์เซอร์ กด "สร้างห้อง" แล้วให้เพื่อนสแกน QR โค้ด
@@ -12,6 +15,80 @@ which answer is the real one.
 
 - **+1000** for finding the truth
 - **+500** for every player who falls for your fake
+- Two special cards per player per game, played while voting: **cut** removes one
+  wrong answer for you, **bet** pays +2000 for a correct vote and costs 1000 for a wrong one
+- The final screen gives out titles (best guesser, best liar, most fooled, and in friends
+  mode the pair who know each other best) and a picture to save or share
+- Players can add an optional profile photo, or pick an emoji (`lib/faces.ts`), on the name page or from the button at the top
+  right during a game. The browser crops and shrinks it; the server keeps it in memory only
+  while the player is in the room.
+- Seven modes: **รู้จักเพื่อน** (guess the round host's own answer), **ละลายพฤติกรรม** (the same game
+  with light questions for people who have just met, `lib/icebreak.ts`), **คลาสสิก** (trivia),
+  **คำถามแปลก** (`lib/odd.ts`: silly questions for everyone, played like แซวเพื่อน),
+  **คำถามสนุก** (`lib/fun.ts`: the same with everyday situations),
+  **คำถามตลก** (`lib/joke.ts`: the same with jokes that have a blank to fill in), and
+  **แซวเพื่อน** (`lib/tease.ts`): each question names one player, everyone writes an answer, the room
+  votes for its favourite without seeing authors, and authors get **+500** per vote. It needs 3+
+  players and has no truth, bot answer or special cards.
+
+## สายลับอยู่ไหน
+
+3 to 12 players. Everyone gets the same secret place (`lib/places.ts`) and a job there, except one spy.
+Players take turns to question anyone they like out loud; a circle on every phone shows whose turn it is. When the
+clock runs out (2 to 12 minutes), they vote on who the spy is.
+The vote starts early once more than half are ready. Before the vote, the spy may name the place once.
+
+- Spy voted out: **+500** to everyone else, and **+500** more to those who voted for them
+- Someone else voted out, or a tie: **+1000** to the spy
+- Spy names the place: **+1500** to the spy if right, **+500** to everyone else if wrong
+
+Rules are in `lib/spy.ts`, screens in `app/Spy.tsx`; `npm run simulate:spy` plays a full game with
+bots and checks that nobody's phone is told who the spy is. What all games share is in `lib/room.ts`
+and `app/shared.tsx`.
+
+## ใบ้ฝัน
+
+3 to 12 players, six picture cards each. The storyteller picks a card and gives a hint; everyone else slips
+in one card that fits it, then guesses which one was the storyteller's.
+
+- Found the storyteller's card: **+1000**
+- Storyteller: **+1000** if some found it, but nothing if everyone or no one did
+- Your card fooled someone: **+500** per player
+
+The 200 pictures in `public/cards` are drawn by `scripts/cards`. Cards 1-100 are in `scenes.ts`, with their small
+details in `second-looks.ts`; the rest are in `scenes-101.ts` and `scenes-149.ts`. `npm run cards` draws them again
+(`npm run cards 12 40` for a few) and needs Google Chrome. Rules are in `lib/dream.ts`, screens in `app/Dream.tsx`; test with
+`npm run simulate:dream`.
+
+## คำต้องห้าม
+
+3 to 12 players. Everyone has a word that all the others can see but they can't. Talk out loud and trick your
+friends into saying theirs. Tap **จับ!** when someone does; it counts once another player confirms it.
+
+- Catch someone: **+500**, and they get a new word
+- Never caught in a round: **+1000**
+
+The host picks the words in the lobby: ง่าย, ปานกลาง, ยาก (how hard it is to lure someone into saying them),
+ของใน 7-11, คำติดปาก, อาหารไทย or ท่องเที่ยว.
+
+Under each friend's word is a suggestion for how to lure them into it (`lib/hints.ts`, one for every word). Players never
+get the one for their own word.
+
+Words and topics are in `lib/words.ts`, rules in `lib/word.ts`, screens in `app/Word.tsx`; test with
+`npm run simulate:word`.
+
+## ชาเย็น
+
+2 to 12 players take turns being the guesser. Everyone else sees the same word and gives clues (talking, acting, leading
+questions) until the guesser says it; then a new word comes up, until the time runs out (30 to 180 seconds, 60 unless changed).
+The guesser's phone is never sent the word.
+
+- Every word: **+500** for the guesser
+- Afterwards the guesser picks whose clues were best: **+500**
+
+The host picks one of twelve categories in the lobby. Words and clue ideas are in `lib/teawords.ts`, which reuses many from
+คำต้องห้าม. Rules are in `lib/tea.ts`, screens in `app/Tea.tsx`; test with
+`npm run simulate:tea`.
 
 ## Run it
 
