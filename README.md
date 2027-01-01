@@ -140,6 +140,12 @@ A doesn't vote or score that round. Anyone who writes exactly A's answer gets
 +1000 straight away. There are 50 questions. `npm run simulate:friends` plays
 a full 12-round game with bots.
 
+A strip at the top shows whose turn it is now and who comes next, looping through
+everyone until the last turn. It shows in every mode except คลาสสิก, and in ใบ้ฝัน
+(storytellers) and ชาเย็น (guessers). สายลับอยู่ไหน has its own asking circle, and
+คำต้องห้าม has no turns. If someone leaves, nobody else loses their place in the
+order (`npm run simulate:turns`).
+
 ## How it works
 
 | Piece | File |

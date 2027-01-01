@@ -80,6 +80,8 @@ interface CommonState {
   totalRounds: number;
   /** Milliseconds left in the current timed phase, measured when the state was sent. */
   timeLeft?: number;
+  /** games with turns: whose turns come after this one, in order, going round until the game ends */
+  upNext?: string[];
 }
 
 /** The personalised view of a room that the server sends to one player. */

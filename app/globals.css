@@ -618,3 +618,23 @@ input[type='text'] { font-size: 20px; }
 .tea-seconds button { padding: 12px 0; font-size: 17px; color: var(--text); background: var(--card-strong); box-shadow: none; }
 .tea-seconds button.on { color: var(--ink); background: #ffe14d; opacity: 1; }
 @media (max-width: 359px) { .tea-seconds { grid-template-columns: repeat(3, 1fr); } }
+
+/* รู้จักเพื่อน: whose turn it is and who comes next */
+.turns { overflow: hidden; padding: 10px 14px; border-radius: var(--radius); background: var(--card-strong); }
+.turns-head { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.5; }
+.turns-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turns-head b { font-size: 17px; }
+.turns-now { color: #ffe14d; }
+.turns-row { display: flex; margin: 4px 0 0; padding: 6px 0 0; list-style: none; overflow-x: auto; scrollbar-width: none; animation: turns-in 0.45s ease-out; }
+.turns-row::-webkit-scrollbar { display: none; }
+.turn { position: relative; flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0.75; }
+.turn .avatar { width: 32px; height: 32px; }
+.turn + .turn::before { content: '›'; position: absolute; left: -5px; top: 2px; font-size: 20px; font-weight: 800; line-height: 28px; }
+.turn.now, .turn.next { opacity: 1; }
+.turn.past { opacity: 0.5; }
+.turn.now .avatar { box-shadow: 0 0 0 4px #ffe14d; }
+.turn.next .avatar { box-shadow: 0 0 0 2px #fff; }
+.turn-name { max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1.5; }
+.turn.now .turn-name { color: #ffe14d; }
+@keyframes turns-in { from { transform: translateX(62px); opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .turns-row { animation: none; } }

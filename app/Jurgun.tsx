@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Card, ClientState, Mode, PublicPlayer, RevealOption, VoteOption } from '@/lib/types';
 import { MODES, modeInfo } from '@/lib/modes';
 import { NAME } from '@/lib/tease';
-import { AnimatedScores, Avatar, calm, LobbyTop, Podium, ScoreList, signed, Timer, Waiting, type Send } from './shared';
+import { AnimatedScores, Avatar, calm, LobbyTop, Podium, ScoreList, signed, Timer, TurnLoop, Waiting, type Send } from './shared';
 import { awardNames, drawSummary } from './summary';
 import { sfx } from './sound';
 
@@ -85,6 +85,8 @@ export function JurgunRoom({ state, send, deadline }: { state: ClientState; send
           </div>
         </div>
       )}
+
+      <TurnLoop state={state} nowId={state.subjectId ?? state.targetId} nowName={state.targetName} over={state.phase === 'scores'} />
 
       <div className="page" key={`${state.phase}-${state.round}`}>
       {state.phase === 'lobby' && <Lobby state={state} send={send} isHost={isHost} />}

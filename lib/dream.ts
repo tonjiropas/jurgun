@@ -124,6 +124,23 @@ export class DreamRoom extends BaseRoom {
     return this.deck.pop()!;
   }
 
+  /** Whoever here has told the fewest stories; the one who joined first if several have. */
+  private nextTeller(told: Map<string, number>) {
+    return this.activePlayers().reduce((a, b) => ((told.get(b.id) ?? 0) < (told.get(a.id) ?? 0) ? b : a)).id;
+  }
+
+  /** The turns still to come: a full loop of the players (at least 4 turns), or fewer near the end. */
+  private upNext() {
+    if (!this.enough) return [];
+    const told = new Map(this.told);
+    const count = Math.min(this.totalRounds - this.round, Math.max(this.activePlayers().length, 4));
+    return Array.from({ length: Math.max(0, count) }, () => {
+      const id = this.nextTeller(told);
+      told.set(id, (told.get(id) ?? 0) + 1);
+      return id;
+    });
+  }
+
   private nextRound() {
     this.discard.push(...this.laid.values());
     this.laid.clear();
@@ -136,8 +153,7 @@ export class DreamRoom extends BaseRoom {
 
     const here = this.activePlayers();
     this.playing = new Map(here.map((p) => [p.id, p.name]));
-    // whoever has told the fewest stories; the one who joined first if several have
-    this.tellerId = here.reduce((a, b) => ((this.told.get(b.id) ?? 0) < (this.told.get(a.id) ?? 0) ? b : a)).id;
+    this.tellerId = this.nextTeller(this.told);
     this.told.set(this.tellerId, (this.told.get(this.tellerId) ?? 0) + 1);
     // everyone keeps the cards they didn't play, also while they are away (12 full hands are only 72 cards)
     this.drawn.clear();
@@ -302,6 +318,7 @@ export class DreamRoom extends BaseRoom {
     };
     if (this.deadline) state.timeLeft = Math.max(0, this.deadline - Date.now());
     if (!inRound) return state;
+    state.upNext = this.upNext();
     state.tellerId = this.tellerId;
     state.tellerName = this.playing.get(this.tellerId) ?? this.players.get(this.tellerId)?.name;
     state.clue = this.clue || undefined;

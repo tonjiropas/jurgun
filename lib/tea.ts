@@ -99,15 +99,27 @@ export class TeaRoom extends BaseRoom {
   }
 
   /** Everyone here who still has turns left: fewest turns first, then in order. */
-  private queue(): string[] {
+  private queue(turnsHad = this.had): string[] {
     for (const id of this.players.keys()) if (!this.order.includes(id)) this.order.push(id);
-    const had = (id: string) => this.had.get(id) ?? 0;
+    const had = (id: string) => turnsHad.get(id) ?? 0;
     const here = new Set(this.activePlayers().map((p) => p.id));
     return this.order.filter((id) => here.has(id) && had(id) < this.settings.turns).sort((a, b) => had(a) - had(b));
   }
 
   private turnsLeft() {
     return this.queue().reduce((n, id) => n + this.settings.turns - (this.had.get(id) ?? 0), 0);
+  }
+
+  /** The turns still to come: a full loop of the players (at least 4 turns), or fewer near the end. */
+  private upNext() {
+    const here = this.activePlayers().length;
+    if (here < TEA_MIN_PLAYERS) return [];
+    const had = new Map(this.had);
+    return Array.from({ length: Math.min(this.turnsLeft(), Math.max(here, 4)) }, () => {
+      const id = this.queue(had)[0];
+      had.set(id, (had.get(id) ?? 0) + 1);
+      return id;
+    });
   }
 
   private nextTurn() {
@@ -224,6 +236,7 @@ export class TeaRoom extends BaseRoom {
     if (inTurn) {
       state.guesserId = this.guesserId;
       state.guesserName = this.guesserName;
+      state.upNext = this.upNext();
     }
     if (phase === 'guess') {
       state.lastGot = lastGot;
@@ -236,7 +249,7 @@ export class TeaRoom extends BaseRoom {
       }
     }
     if (phase === 'result') {
-      state.nextId = this.players.size >= TEA_MIN_PLAYERS ? this.queue()[0] : undefined;
+      state.nextId = state.upNext?.[0];
       state.bestId = this.bestId;
       state.gained = this.gained;
     }
