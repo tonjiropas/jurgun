@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Card, ClientState, Mode, PublicPlayer, RevealOption, VoteOption } from '@/lib/types';
 import { MODES, modeInfo } from '@/lib/modes';
 import { NAME } from '@/lib/tease';
-import { AnimatedScores, Avatar, calm, LobbyTop, Podium, ScoreList, signed, Timer, Waiting, type Send } from './shared';
+import { AnimatedScores, Avatar, calm, LobbyTop, Podium, ScoreList, signed, Timer, TurnLoop, Waiting, type Send } from './shared';
 import { awardNames, drawSummary } from './summary';
 import { sfx } from './sound';
 
@@ -86,7 +86,7 @@ export function JurgunRoom({ state, send, deadline }: { state: ClientState; send
         </div>
       )}
 
-      <TurnLoop state={state} />
+      <TurnLoop state={state} nowId={state.subjectId ?? state.targetId} nowName={state.targetName} over={state.phase === 'scores'} />
 
       <div className="page" key={`${state.phase}-${state.round}`}>
       {state.phase === 'lobby' && <Lobby state={state} send={send} isHost={isHost} />}
@@ -97,34 +97,6 @@ export function JurgunRoom({ state, send, deadline }: { state: ClientState; send
       {state.phase === 'final' && <Final state={state} send={send} isHost={isHost} />}
       </div>
     </>
-  );
-}
-
-/** Whose turn it is now and whose turns follow, looping through everyone. Stays in place for the whole round. */
-function TurnLoop({ state }: { state: ClientState }) {
-  if (!state.upNext) return null;
-  const nowId = state.subjectId ?? state.targetId;
-  const find = (id?: string) => state.players.find((p) => p.id === id);
-  const now = find(nowId);
-  const nameOf = (p: PublicPlayer) => (p.id === state.you ? 'คุณ' : p.name);
-  const nowName = now ? nameOf(now) : state.targetName ?? '?';
-  const coming = state.upNext.map(find).filter((p): p is PublicPlayer => !!p);
-  const over = state.phase === 'scores';
-  return (
-    <section className="turns" aria-label="ลำดับตา">
-      <div className="turns-head" aria-live="polite">
-        <span>{over ? 'จบตา' : 'ตอนนี้ตา'} <b className={over ? '' : 'turns-now'}>{nowName}</b></span>
-        <span>{coming[0] ? <>ต่อไปตา <b>{nameOf(coming[0])}</b></> : 'ตาสุดท้ายแล้ว'}</span>
-      </div>
-      <ol className="turns-row" key={state.round}>
-        {[now, ...coming].map((p, i) => p && (
-          <li key={i} className={`turn ${i === 0 ? (over ? 'past' : 'now') : i === 1 ? 'next' : ''}`}>
-            <Avatar p={p} />
-            <span className="turn-name">{nameOf(p)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { DreamState } from '@/lib/types';
-import { AnimatedScores, Avatar, LobbyTop, Podium, ScoreList, Stepper, Timer, Waiting, type Send } from './shared';
+import { AnimatedScores, Avatar, LobbyTop, Podium, ScoreList, Stepper, Timer, TurnLoop, Waiting, type Send } from './shared';
 import { sfx } from './sound';
 
 interface PageProps {
@@ -32,6 +32,8 @@ export function DreamRoomView({ state, send, deadline }: { state: DreamState; se
   const isHost = state.hostId === state.you;
   const page = { state, send, isHost };
   return (
+    <>
+    <TurnLoop state={state} nowId={state.tellerId} nowName={state.tellerName} over={state.phase === 'result'} label="คนใบ้ตอนนี้" />
     <div className="page" key={`${state.phase}-${state.round}`}>
       {state.phase === 'lobby' && <DreamLobby {...page} />}
       {state.phase === 'clue' && <Clue {...page} deadline={deadline} />}
@@ -40,6 +42,7 @@ export function DreamRoomView({ state, send, deadline }: { state: DreamState; se
       {state.phase === 'result' && <Result {...page} />}
       {state.phase === 'final' && <DreamFinal {...page} />}
     </div>
+    </>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { TeaLevel, TeaState } from '@/lib/types';
-import { AnimatedScores, Avatar, LobbyTop, Podium, ScoreList, Stepper, Timer, type Send } from './shared';
+import { AnimatedScores, Avatar, LobbyTop, Podium, ScoreList, Stepper, Timer, TurnLoop, type Send } from './shared';
 import { sfx } from './sound';
 
 interface PageProps {
@@ -48,6 +48,8 @@ export function TeaRoomView({ state, send, deadline }: { state: TeaState; send: 
   const isHost = state.hostId === state.you;
   const page = { state, send, isHost };
   return (
+    <>
+    <TurnLoop state={state} nowId={state.guesserId} nowName={state.guesserName} over={state.phase === 'result'} label="คนทายตอนนี้" />
     <div className="page" key={`${state.phase}-${state.round}`}>
       {state.phase === 'lobby' && <TeaLobby {...page} />}
       {state.phase === 'ready' && <Ready {...page} />}
@@ -56,6 +58,7 @@ export function TeaRoomView({ state, send, deadline }: { state: TeaState; send: 
       {state.phase === 'result' && <Result {...page} />}
       {state.phase === 'final' && <TeaFinal {...page} />}
     </div>
+    </>
   );
 }
 

@@ -151,6 +151,39 @@ function useCountdown(deadline: number | null) {
   return deadline ? Math.max(0, deadline - now) : 0;
 }
 
+/** Whose turn it is now and whose turns follow, looping through everyone. Stays in place for the whole turn. */
+export function TurnLoop({ state, nowId, nowName, over, label = 'ตอนนี้ตา' }: {
+  state: RoomState;
+  nowId?: string;
+  /** shown if that player has left */
+  nowName?: string;
+  /** the turn is finished: the next one is about to start */
+  over: boolean;
+  label?: string;
+}) {
+  if (!state.upNext) return null;
+  const find = (id?: string) => state.players.find((p) => p.id === id);
+  const nameOf = (p: PublicPlayer) => (p.id === state.you ? 'คุณ' : p.name);
+  const now = find(nowId);
+  const coming = state.upNext.map(find).filter((p): p is PublicPlayer => !!p);
+  return (
+    <section className="turns" aria-label="ลำดับตา">
+      <div className="turns-head" aria-live="polite">
+        <span>{over ? 'จบตา' : label} <b className={over ? '' : 'turns-now'}>{now ? nameOf(now) : nowName ?? '?'}</b></span>
+        <span>{coming[0] ? <>ต่อไปตา <b>{nameOf(coming[0])}</b></> : 'ตาสุดท้ายแล้ว'}</span>
+      </div>
+      <ol className="turns-row" key={state.round}>
+        {[now, ...coming].map((p, i) => p && (
+          <li key={i} className={`turn ${i === 0 ? (over ? 'past' : 'now') : i === 1 ? 'next' : ''}`}>
+            <Avatar p={p} />
+            <span className="turn-name">{nameOf(p)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function Timer({ deadline, total }: { deadline: number | null; total: number }) {
   const left = useCountdown(deadline);
   const sec = Math.ceil(left / 1000);
