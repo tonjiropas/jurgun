@@ -59,8 +59,9 @@ in one card that fits it, then guesses which one was the storyteller's.
 - Storyteller: **+1000** if some found it, but nothing if everyone or no one did
 - Your card fooled someone: **+500** per player
 
-The 200 pictures in `public/cards` are drawn by `scripts/cards`. Cards 1-100 are in `scenes.ts`, with their small
-details in `second-looks.ts`; the rest are in `scenes-101.ts` and `scenes-149.ts`. `npm run cards` draws them again
+The 300 pictures in `public/cards` are drawn by `scripts/cards`. Cards 1-100 are in `scenes.ts`, with their small
+details in `second-looks.ts`; the rest are in `scenes-101.ts`, `scenes-149.ts`, `scenes-201.ts`, `scenes-226.ts`,
+`scenes-251.ts` and `scenes-276.ts`, the last four built from the richer parts in `details.ts`. `npm run cards` draws them again
 (`npm run cards 12 40` for a few) and needs Google Chrome. Rules are in `lib/dream.ts`, screens in `app/Dream.tsx`; test with
 `npm run simulate:dream`.
 

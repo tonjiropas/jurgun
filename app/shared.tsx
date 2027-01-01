@@ -15,7 +15,7 @@ export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').
 export const GAMES: Record<GameId, { name: string; emoji: string; tagline: string; about: string; players: string }> = {
   jurgun: { name: 'รู้จักเพื่อน', emoji: '🫶', tagline: 'หลอกให้เนียน ทายให้โดน', about: 'แต่งคำตอบหลอก ทายใจ และแซวเพื่อน มีให้เลือก 17 โหมด', players: '2–12 คน' },
   spy: { name: 'สายลับอยู่ไหน', emoji: '🕵️', tagline: 'ใครกันที่เป็นสายลับ', about: 'ทุกคนรู้ว่าอยู่ที่ไหน ยกเว้นสายลับหนึ่งคน ถามกันให้ดีแล้วจับให้ได้', players: '3–12 คน' },
-  dream: { name: 'ใบ้ฝัน', emoji: '🌙', tagline: 'ใบ้ให้พอดี ทายให้โดนใจ', about: 'ใบ้จากภาพชวนฝัน แล้วหาให้เจอว่าใบไหนของคนใบ้ มี 200 ภาพ', players: '3–12 คน' },
+  dream: { name: 'ใบ้ฝัน', emoji: '🌙', tagline: 'ใบ้ให้พอดี ทายให้โดนใจ', about: 'ใบ้จากภาพชวนฝัน แล้วหาให้เจอว่าใบไหนของคนใบ้ มี 300 ภาพ', players: '3–12 คน' },
   word: { name: 'คำต้องห้าม', emoji: '🙊', tagline: 'คุยได้ทุกเรื่อง ยกเว้นคำนั้น', about: 'เพื่อนเห็นคำต้องห้ามของคุณ แต่คุณไม่เห็น คุยกันยังไงไม่ให้หลุดปาก', players: '3–12 คน' },
   tea: { name: 'ชาเย็น', emoji: '🧋', tagline: 'ใบ้ยังไงก็ได้ ให้พูดคำนั้น', about: 'คนทายหนึ่งคนไม่เห็นคำ เพื่อนที่เหลือช่วยกันใบ้ให้พูดออกมาทันเวลา', players: '2–12 คน' },
 };
